@@ -103,6 +103,11 @@ dt, .when, .tech, .where, .note { color: var(--muted); }
 .bot :is(.glad, .asleep, .brows, .frown, .speaking) { display: none; }
 .bot[data-mood="happy"] .open, .bot[data-mood="asleep"] :is(.open, .smile), .bot[data-mood="worried"] .smile, .bot.talking :is(.smile, .frown) { display: none; }
 .bot[data-mood="happy"] .glad, .bot[data-mood="asleep"] .asleep, .bot[data-mood="worried"] .brows, .bot[data-mood="worried"]:not(.talking) .frown, .bot.talking .speaking { display: inline; }
+.mini { display: none !important; }
+.slow .mini { display: block !important; }
+.stuck #bubble { border-color: var(--lime) !important; }
+.waiting, .waiting * { cursor: progress; }
+button.waiting { outline: 2px solid var(--cyan); outline-offset: 4px; }
 .guide-spot { position: absolute; right: -2.5rem; top: -4.5rem; width: 31rem; aspect-ratio: 1; display: grid; place-items: center; }
 #globe { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
 #globe:active { cursor: grabbing; }
@@ -122,6 +127,12 @@ dt, .when, .tech, .where, .note { color: var(--muted); }
 .guide-nav span { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: .4rem; white-space: nowrap; }
 .guide-nav button { padding: .65rem 1rem; }
 .guide .bot { position: relative; z-index: 5; pointer-events: none; }
+/* a button that is still busy: its own colour, filling up until the result is in */
+.controls button.running, .controls button.running:hover { position: relative; isolation: isolate; overflow: hidden; background: #10173f; border-color: var(--cyan); color: #fff; opacity: 1; box-shadow: 0 0 22px rgb(63 233 255 / .3); }
+.controls button.running::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #5b45d6, #0e7490); clip-path: inset(0 calc(100% - 100% * var(--done, 0)) 0 0); }
+.controls button.running::after { content: ""; position: absolute; inset: 0 auto 0 calc(100% * var(--done, 0) - 3px); z-index: -1; width: 3px; background: var(--cyan); }
+@media (prefers-reduced-motion: no-preference) { #play.running::before { transition: clip-path 1.5s linear; } #play.running::after { transition: left 1.5s linear; } }
+
 /* what the guide just pressed */
 .pressed { outline: 3px solid var(--cyan); outline-offset: 4px; }
 @media (prefers-reduced-motion: no-preference) { .pressed { outline: 0; animation: pressed .6s ease-out; } }

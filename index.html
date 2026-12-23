@@ -17,21 +17,105 @@
 <meta property="og:image:alt" content="Sunny Kumar Singh, software engineer: system design, cloud and AI">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Shown only while style.css is still on its way. The delay keeps it hidden on a normal connection. */
+.booting { background: #070a1c; }
+#boot { display: none; }
+.booting #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: .6rem; padding: 1.5rem; box-sizing: border-box; background: #070a1c; color: #eef0ff; font: 1.1rem/1.5 system-ui, sans-serif; text-align: center; animation: boot-in .3s .5s backwards; }
+#boot svg { width: 8rem; animation: boot-float 2.4s ease-in-out infinite; }
+#boot b { display: block; font-size: 1.4rem; }
+#boot button { font: 600 1rem/1.1 system-ui, sans-serif; margin: .6rem .3rem 0; padding: .85rem 1.3rem; border: 1px solid #c6ff4a; border-radius: 4px; background: #c6ff4a; color: #101a00; cursor: pointer; }
+#boot button + button { background: none; border-color: #5561b8; color: #eef0ff; }
+#boot p { margin: 0; visibility: hidden; }
+.stuck #boot p { visibility: visible; }
+/* Variables, because a copy made with <use> inherits them but does not see the page around it. */
+.glad-face { opacity: var(--glad, 1); }
+.sad-face { opacity: var(--sad, 0); }
+.stuck { --glad: 0; --sad: 1; }
+@keyframes boot-in { from { opacity: 0; } }
+@keyframes boot-float { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { #boot, #boot svg { animation: none !important; } }
+</style>
+<script>
+/* Speaks for the robot until its own code has arrived, so visitors on a slow connection know what is going on.
+   Stages: "design" (style.css is missing), "robot" (the page can be read, the scripts are missing), "ready". */
+window.boot = (() => {
+  const root = document.documentElement;
+  let stage = "design", timers = [], failed = false, slow = false, wanted = null;
+  const styled = () => getComputedStyle(root).getPropertyValue("--bg") !== "";
+  function tell(head, text) {
+    const box = document.getElementById(stage === "design" ? "bootText" : "bubble");
+    if (box) { box.firstElementChild.textContent = head; box.lastElementChild.textContent = text; }
+  }
+  function plan(list) { timers.forEach(clearTimeout); timers = list.map(([ms, run]) => setTimeout(run, ms)); }
+  function late(head, text) { slow = true; root.classList.add("slow"); tell(head, text); }
+  function stuck() {
+    if (stage === "ready") return;
+    failed = true; plan([]); root.classList.add("stuck");
+    late(navigator.onLine ? "I got stuck" : "You are offline", stage === "design" ? "The page did not load completely. Shall we try again?" : "The page is fine to read. Click me to load the rest.");
+  }
+  function page(anyway) {
+    if (stage !== "design") return;
+    if (!anyway && !styled()) { stuck(); return; }
+    stage = "robot"; root.classList.remove("booting");
+    if (failed) { stuck(); return; }
+    plan([
+      [slow ? 0 : 1500, () => late("I’m on my way", "You can start reading, I’m still loading.")],
+      [8000, () => late("Your connection is slow", "Go ahead and read, I’ll join you soon.")],
+      [30000, stuck]
+    ]);
+  }
+  document.addEventListener("click", (e) => {
+    const el = stage !== "ready" && e.target.closest("#tour, [data-demo], [data-boot]");
+    if (!el) return;
+    if (el.dataset.boot === "read") { page(true); return; }
+    if (failed) { location.reload(); return; }
+    wanted?.classList.remove("waiting"); wanted = el; el.classList.add("waiting");
+    late("Got it", "I’ll start as soon as I’m here.");
+  });
+  addEventListener("online", () => { if (failed && stage !== "ready") location.reload(); });
+  root.classList.add("booting");
+  plan([[4000, () => late("Your connection looks slow", "I’m still loading the page, please hang on.")], [15000, stuck]]);
+  return {
+    page, stuck,
+    ready() {
+      if (!styled()) return { slow, wanted: null };
+      stage = "ready"; plan([]); root.classList.remove("booting", "slow", "stuck");
+      wanted?.classList.remove("waiting"); return { slow, wanted };
+    }
+  };
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css">
-<script src="globe.js" defer></script>
-<script src="robot.js" defer></script>
-<script src="look.js" defer></script>
-<script src="defence.js" defer></script>
-<script src="demos.js" defer></script>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap"></noscript>
+<link rel="preload" href="style.css?v=2" as="style">
+<script src="globe.js?v=2" defer onerror="boot.stuck()"></script>
+<script src="robot.js?v=2" defer onerror="boot.stuck()"></script>
+<script src="look.js?v=2" defer onerror="boot.stuck()"></script>
+<script src="defence.js?v=2" defer onerror="boot.stuck()"></script>
+<script src="demos.js?v=2" defer onerror="boot.stuck()"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Sunny Kumar Singh","jobTitle":"Software Engineer","url":"https://sunny-github69.github.io/","sameAs":["https://github.com/sunny-github69","https://www.linkedin.com/in/sunny-kr-singh"]}
 </script>
 <noscript><style>[data-demo], .guide-start { display: none !important; }</style></noscript>
 </head>
 <body>
+<div id="boot" role="status">
+  <svg viewBox="0 0 160 190" aria-hidden="true"><g id="mini-bot">
+    <path d="M80 10v20" stroke="#8790c0" stroke-width="4"/><circle cx="80" cy="10" r="7" fill="#c6ff4a"/>
+    <rect x="10" y="56" width="12" height="34" rx="6" fill="#3fe9ff"/><rect x="138" y="56" width="12" height="34" rx="6" fill="#3fe9ff"/>
+    <rect x="18" y="28" width="124" height="92" rx="38" fill="#cfd4ee"/><rect x="30" y="42" width="100" height="62" rx="26" fill="#070a22"/>
+    <g fill="none" stroke="#3fe9ff" stroke-width="5" stroke-linecap="round"><path class="glad-face" d="M50 74q8-11 16 0M94 74q8-11 16 0M73 86q7 6 14 0"/><path class="sad-face" d="M58 66v10M102 66v10M72 90q8-7 16 0M48 58l12-5M112 58l-12-5"/></g>
+    <path d="M50 126h60l-10 40q-20 14-40 0z" fill="#8790c0"/><circle cx="80" cy="145" r="9" fill="#3fe9ff"/>
+  </g></svg>
+  <div id="bootText"><b>Hi! One moment.</b><span>I’m getting the page ready.</span></div>
+  <p><button type="button" data-boot="again">Try again</button><button type="button" data-boot="read">Read it as plain text</button></p>
+</div>
+<!-- The stylesheet sits here on purpose: browsers paint what comes before it, so the robot above can talk while it loads. -->
+<link rel="stylesheet" href="style.css?v=2">
+<script>boot.page();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <linearGradient id="r-shell" x1=".2" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#fdfdff"/><stop offset=".3" stop-color="#cfd4ee"/><stop offset=".56" stop-color="#8790c0"/><stop offset=".78" stop-color="#454e86"/><stop offset=".93" stop-color="#2a3166"/><stop offset="1" stop-color="#6b7ce0"/></linearGradient>
   <linearGradient id="r-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2050"/><stop offset=".35" stop-color="#b4bcec"/><stop offset=".6" stop-color="#4b559c"/><stop offset="1" stop-color="#11163a"/></linearGradient>
@@ -73,7 +157,7 @@
       <div class="guide-spot">
       <canvas id="globe" aria-hidden="true"></canvas>
       <button type="button" class="guide-start" id="tour" aria-label="Want a tour? Click me and I’ll show you how Sunny works.">
-        <span class="bot"></span>
+        <span class="bot"><svg class="mini" viewBox="0 0 160 190" aria-hidden="true"><use href="#mini-bot"/></svg></span>
         <span id="bubble" aria-hidden="true"><b>Want a tour?</b><span>Click me and I’ll show you how Sunny works.</span></span>
       </button>
       </div>

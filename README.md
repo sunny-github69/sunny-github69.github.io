@@ -9,7 +9,7 @@ Live at https://sunny-github69.github.io/
 
 | File | What it holds |
 |---|---|
-| `index.html` | All the text and links, and the demo window |
+| `index.html` | All the text and links, the demo window, and the small script that speaks while the page loads |
 | `style.css` | Colours, type and layout |
 | `robot.js` | The guide robot: how it looks, moves and flies |
 | `globe.js` | The globe behind the robot |
@@ -33,6 +33,22 @@ Open it from the page with `<button data-demo="key">`.
 
 The eight attacks live in `ATTACKS` in `defence.js`: the text of the attack, the path it takes, the guard that stops it,
 and what happens with the defences off. Add `data-attack="key"` to a button to start one.
+
+While something a button started is still going on, the button turns blue and fills up, then goes back to normal by itself.
+In `demos.js`, `track(button, done)` does that, where `done()` says how far it is from 0 to 1. For an attack it is a time
+instead: `takes` in `ATTACKS`, in seconds, with the defences on and off.
+
+## Slow connections
+
+The `boot` script in the head of `index.html` speaks for the robot until its code has arrived. If the design is late, a
+small robot fills the screen and says so. If only the scripts are late, the page can be read and the robot explains in its
+bubble. A button pressed too early is remembered and starts by itself. If something fails, the visitor can try again. After
+loading, the robot also says when the visitor goes offline or comes back.
+
+The stylesheet link sits in the body, after that small robot, because browsers paint what comes before it.
+
+The links to `style.css` and the scripts end in `?v=2`. Raise the number when you change any of these files, so nobody
+gets a new page with old files from the cache.
 
 ## The guided tour
 

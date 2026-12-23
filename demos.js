@@ -26,7 +26,7 @@
     { name: "Input", code: "400", msg: "Turned away at input: the text tried to act as SQL. Values are always passed as parameters." }
   ];
   const table = { index: false, batch: false, cells: [], ready: 0, timeouts: 0 };
-  const flowJob = { nodes: [], ready: 0, failNext: false };
+  const flowJob = { nodes: [], ready: 0, failNext: false, broken: null };
   const rand = (a, b) => a + Math.random() * (b - a);
   const say = (text) => { if ($("status").textContent !== text) $("status").textContent = text; };
 
@@ -165,8 +165,9 @@
 
   /* ---------- balls ---------- */
   function enter(props) {
-    if (balls.length >= MAX_BALLS) return;
-    balls.push({ x: gx + rand(-3, 3), y: stage.in, vx: -60, vy: 120, r: R * rand(0.88, 1), c: (Math.random() * 3) | 0, threat: -1, door: 0, mode: "free", rest: 0, size: 1, bad: -1, seen: 0, ...props });
+    if (balls.length >= MAX_BALLS) return null;
+    const b = { x: gx + rand(-3, 3), y: stage.in, vx: -60, vy: 120, r: R * rand(0.88, 1), c: (Math.random() * 3) | 0, threat: -1, door: 0, mode: "free", rest: 0, size: 1, bad: -1, seen: 0, ...props };
+    balls.push(b); return b;
   }
   const fade = (b) => { b.dying = true; };
   function flow(dt) {
@@ -283,13 +284,13 @@
     if (waiting.length && clock > flowJob.ready && live.length < 14) {
       const b = waiting.reduce((a, o) => (o.y > a.y ? o : a));
       flowJob.ready = clock + (waiting.length > 14 ? 0.24 : 0.42);
-      Object.assign(b, { mode: "steps", t0: clock, fx: b.x, fy: b.y, fail: false, vx: 0, vy: 0 });
+      Object.assign(b, { mode: "steps", t0: clock, fx: b.x, fy: b.y, fail: false, late: 0, vx: 0, vy: 0 });
     }
     for (const b of live) followSteps(b);
   }
   function followSteps(b) {
     const n = flowJob.nodes; let t = clock - b.t0;
-    if (flowJob.failNext && t >= BEAT.model && t < BEAT.model + 0.1) { flowJob.failNext = false; b.fail = true; say("Part B failed. A and C keep their results while it waits and tries again."); }
+    if (flowJob.failNext && t >= BEAT.model && t < BEAT.model + 0.1) { flowJob.failNext = false; b.fail = true; flowJob.broken = b; say("Part B failed. A and C keep their results while it waits and tries again."); }
     if (b.fail && t > BEAT.model + 0.3 && t < BEAT.model + 0.3 + RETRY - 0.5) n[2].bad = clock;
     if (b.fail && t > BEAT.model + RETRY && !b.told) { b.told = true; say("Second try worked. The file carried on as if nothing happened."); }
     b.late = b.fail ? RETRY : 0;
@@ -319,7 +320,7 @@
     const booth = booths[b.seen], t = clock - b.t0, up = Math.min(1, t / 0.3);
     b.x = b.fx + (booth.x - b.fx) * up; b.y = b.fy + (booth.y - b.fy) * up;
     if (t > 0.3 && !b.told) { b.told = true; say(booth.msg); }
-    if (t < 1.8) { booth.flash = clock; return; }
+    if (t < HELD) { booth.flash = clock; return; }
     Object.assign(b, { mode: "free", bad: -1, told: false, seen: b.seen + 1, vx: -40, vy: 0, y: booth.floor - R * 2.4 });
   }
 
@@ -456,7 +457,7 @@
   }
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
-    if (!paused) { carry += dt; while (carry >= STEP) { step(STEP); carry -= STEP; } }
+    if (!paused) { carry += dt; while (carry >= STEP) { step(STEP); carry -= STEP; } showJobs(); }
     draw(); raf = requestAnimationFrame(frame);
   }
 
@@ -492,6 +493,38 @@
       ["Show the source", "Policy guide, page 12. If nothing matches, it says so instead of making something up."]] }
   };
 
+  /* ---------- buttons that start something ----------
+     Until the result is in, the button has its own colour and fills up, then it goes back to normal by itself.
+     done() says how far it is, from 0 to 1. It runs on the clock of the demo, so Pause stops it too. */
+  let jobs = [];
+  const finish = (el) => { el.classList.remove("running"); el.style.removeProperty("--done"); };
+  function clearJobs() { for (const j of jobs) finish(j.el); jobs = []; }
+  function track(el, done) {
+    jobs = jobs.filter((j) => j.el !== el); jobs.push({ el, done, best: 0, full: 0 });
+    el.style.setProperty("--done", 0); el.classList.add("running");
+  }
+  function showJobs() {
+    jobs = jobs.filter((j) => {
+      if (j.best >= 1 && clock - j.full > 0.45) { finish(j.el); return false; }
+      if (j.best >= 1) return true;
+      j.best = Math.max(j.best, Math.min(1, j.done())); j.full = clock;
+      j.el.style.setProperty("--done", j.best.toFixed(3)); return true;
+    });
+  }
+  const timed = (seconds) => { const from = clock; return () => (clock - from) / seconds; };
+  /* Half of the bar is for arriving, the other half for being dealt with. */
+  const settled = (b) => !b || b.passed || b.refused || !balls.includes(b);
+  const share = (b) => (b === undefined ? 0 : settled(b) ? 1 : b.mode === "steps" ? 0.5 + (0.5 * (clock - b.t0)) / (BEAT.end + b.late) : 0.5 * Math.max(0, Math.min(1, (gx - b.x) / (gx - stage.a.x2))));
+  const crowd = (group) => () => group.reduce((sum, b) => sum + share(b), 0) / group.length;
+  const toDoor = (b) => () => (settled(b) ? 1 : (0.97 * (gx - b.x)) / (gx - doors[b.threat].x));
+  const HELD = 1.8;
+  const toBooth = (b, k) => () => (!b || !balls.includes(b) || b.seen > k ? 1 : b.mode === "caught" ? 0.7 + (0.3 * (clock - b.t0)) / HELD : (0.7 * (gx - b.x)) / (gx - booths[k].x));
+  const secondTry = () => {
+    const from = clock;
+    return () => { const b = flowJob.broken; return b ? (b.passed ? 1 : 0.4 + (0.6 * (clock - b.t0 - BEAT.model)) / (BEAT.end + RETRY - BEAT.model)) : Math.min(0.4, (clock - from) / 8); };
+  };
+  function startAttack(key) { const seconds = defence.attack(key); clearJobs(); track(document.querySelector(`.chips [data-attack="${key}"]`), timed(seconds)); }
+
   /* step-by-step demos */
   let at = -1, timer = 0;
   function showScript() { [...$("script").children].forEach((li, i) => { li.className = at < 0 ? "" : i < at ? "done" : i === at ? "now" : "next"; }); }
@@ -500,16 +533,17 @@
     if (tour.at >= 0) $("script").children[at]?.scrollIntoView({ block: "nearest" });
     const over = at >= $("script").children.length;
     $("play").disabled = !over; $("play").textContent = over ? "Run it again" : "Running";
+    $("play").classList.toggle("running", !over); $("play").style.setProperty("--done", over ? 0 : (at + 1) / $("script").children.length);
     if (!over) timer = setTimeout(function next() { if (paused) timer = setTimeout(next, 200); else advance(); }, 1500);
   }
-  function resetScript() { clearTimeout(timer); at = -1; $("play").disabled = false; $("play").textContent = "Run it"; }
-  $("play").addEventListener("click", () => { resetScript(); advance(); });
+  function resetScript() { clearTimeout(timer); at = -1; finish($("play")); $("play").disabled = false; $("play").textContent = "Run it"; }
+  $("play").addEventListener("click", () => { resetScript(); $("play").style.setProperty("--done", 0); $("play").classList.add("running"); void $("play").offsetWidth; advance(); });
 
   /* ---------- open and close ---------- */
   function reset() {
-    balls = []; notes = []; pending = []; clock = carry = nextDrop = 0;
+    clearJobs(); balls = []; notes = []; pending = []; clock = carry = nextDrop = 0;
     limiter.ready = limiter.passed = limiter.refused = table.ready = table.timeouts = flowJob.ready = pool.scaled = 0;
-    flowJob.failNext = false; table.index = table.batch = $("useIndex").checked = $("useBatch").checked = false;
+    flowJob.failNext = false; flowJob.broken = null; table.index = table.batch = $("useIndex").checked = $("useBatch").checked = false;
     for (const o of [...doors, ...booths]) o.ok = o.no = o.flash = -9;
     for (const id of ["passed", "refused", "timeouts"]) $(id).textContent = 0;
     setWorkers(4); defence.reset(); $("guard").checked = true;
@@ -517,7 +551,7 @@
     document.querySelectorAll("[data-part]").forEach((c) => { c.checked = plan.parts[c.dataset.part] = false; });
   }
   function open(key, touring = false) {
-    dialog.dataset.show = key;
+    dialog.dataset.show = key; clearJobs();
     const d = demos[key]; name = key; resetScript();
     $("demoTitle").textContent = d.title; $("demoText").textContent = d.text; $("status").textContent = d.rest ?? "";
     document.querySelectorAll(".controls").forEach((c) => c.classList.toggle("on", c.dataset.for.split(" ").includes(key)));
@@ -537,7 +571,7 @@
     for (let i = 0; i < 5 / STEP; i++) step(STEP);
     last = performance.now(); raf = requestAnimationFrame(frame);
   }
-  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); resetScript(); balls = []; mouse.on = false; });
+  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); resetScript(); clearJobs(); balls = []; mouse.on = false; });
   $("close").addEventListener("click", () => dialog.close());
   if (!("closedBy" in HTMLDialogElement.prototype)) dialog.addEventListener("click", (e) => {
     if (e.target !== dialog) return;
@@ -546,7 +580,7 @@
   });
   document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
     greeter.stop(); globe.stop(); open(b.dataset.demo);
-    if (b.dataset.attack) defence.attack(b.dataset.attack);
+    if (b.dataset.attack) startAttack(b.dataset.attack);
   }));
   new ResizeObserver(() => {
     if (!dialog.open || box.hidden || (box.clientWidth === W && box.clientHeight === H)) return;
@@ -554,7 +588,8 @@
   }).observe(box);
 
   /* ---------- controls ---------- */
-  const pour = (n, over) => { for (let i = 0; i < n; i++) pending.push({ at: clock + (i / n) * over, run: () => enter() }); };
+  /* Returns the group: a place stays undefined until its ball has come in. */
+  const pour = (n, over) => { const group = new Array(n).fill(undefined); for (let i = 0; i < n; i++) pending.push({ at: clock + (i / n) * over, run: () => { group[i] = enter(); } }); return group; };
   function showLoad() { const text = LOADS[plan.load].toLocaleString("en"); $("loadOut").textContent = text; $("load").setAttribute("aria-valuetext", text); }
   function setPaused(v) { paused = v; $("pause").textContent = v ? "Play" : "Pause"; if (tour.at >= 0) helper[v ? "rest" : "start"](); }
   const on = (el, type, run) => el.addEventListener(type, (e) => { setPaused(false); run(e); });
@@ -562,19 +597,19 @@
   on($("rate"), "input", (e) => { limiter.rate = +e.target.value; $("rateOut").textContent = e.target.value; });
   on($("load"), "input", (e) => { plan.load = +e.target.value; showLoad(); });
   document.querySelectorAll("[data-part]").forEach((c) => on(c, "change", () => { plan.parts[c.dataset.part] = c.checked; }));
-  on($("burst"), "click", () => pour(30, 1.6));
-  on($("flood"), "click", () => pour(40, 5));
-  on($("more"), "click", () => setWorkers(pool.count + 1));
-  on($("less"), "click", () => setWorkers(pool.count - 1));
-  on($("traffic"), "click", () => pour(40, 6));
+  on($("burst"), "click", (e) => track(e.currentTarget, crowd(pour(30, 1.6))));
+  on($("flood"), "click", (e) => track(e.currentTarget, crowd(pour(40, 5))));
+  on($("more"), "click", (e) => { setWorkers(pool.count + 1); track(e.currentTarget, timed(0.5)); });
+  on($("less"), "click", (e) => { setWorkers(pool.count - 1); track(e.currentTarget, timed(0.5)); });
+  on($("traffic"), "click", (e) => track(e.currentTarget, crowd(pour(40, 6))));
   on($("useIndex"), "change", (e) => { table.index = e.target.checked; showRows(); });
   on($("useBatch"), "change", (e) => { table.batch = e.target.checked; showRows(); });
-  document.querySelectorAll(".chips [data-attack]").forEach((b) => on(b, "click", () => defence.attack(b.dataset.attack)));
-  on($("guard"), "change", (e) => defence.guard(e.target.checked));
-  on($("dropFile"), "click", () => { say("A new file is on its way to S3."); pour(3, 0.4); });
-  on($("failStep"), "click", () => { flowJob.failNext = true; say("The next file is in for a rough time."); pour(1, 0); });
-  document.querySelectorAll("[data-bad]").forEach((b) => on(b, "click", () => { say("On its way down the line."); enter({ bad: +b.dataset.bad }); }));
-  document.querySelectorAll("[data-threat]").forEach((b) => on(b, "click", () => { say("Walking up to the doors."); enter({ threat: +b.dataset.threat }); }));
+  document.querySelectorAll(".chips [data-attack]").forEach((b) => on(b, "click", () => startAttack(b.dataset.attack)));
+  on($("guard"), "change", (e) => { const again = defence.guard(e.target.checked); if (again) startAttack(again); });
+  on($("dropFile"), "click", (e) => { say("A new file is on its way to S3."); track(e.currentTarget, crowd(pour(3, 0.4))); });
+  on($("failStep"), "click", (e) => { flowJob.failNext = true; flowJob.broken = null; say("The next file is in for a rough time."); pour(1, 0); track(e.currentTarget, secondTry()); });
+  document.querySelectorAll("[data-bad]").forEach((b) => on(b, "click", () => { say("On its way down the line."); track(b, toBooth(enter({ bad: +b.dataset.bad }), +b.dataset.bad)); }));
+  document.querySelectorAll("[data-threat]").forEach((b) => on(b, "click", () => { say("Walking up to the doors."); track(b, toDoor(enter({ threat: +b.dataset.threat }))); }));
   box.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; const r = box.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true; });
   box.addEventListener("pointerleave", () => { mouse.on = false; });
 
@@ -764,15 +799,15 @@
     greeter.talk((head.length + text.length) * 0.045);
   }
   const invite = () => speak("Want a tour?", `Click me. It takes about ${minutes}\u00a0minutes.`);
-  async function welcome() {
+  async function welcome(wasSlow) {
     if (calm.matches || scrollY > innerHeight / 2) { invite(); return; }
     const busy = () => dialog.open || still;
     const lines = [
-      [() => greeter.wave(1.8), "Hi, welcome!", "Good to see you here.", 2400],
+      wasSlow ? [() => greeter.wave(1.8), "Here I am!", "Thanks for waiting on that slow connection.", 3200] : [() => greeter.wave(1.8), "Hi, welcome!", "Good to see you here.", 2400],
       [() => greeter.hop(-200), "I’m Sunny’s guide", "I can show you how everything here works.", 2900]
     ];
     speak(lines[0][1], lines[0][2]);
-    greeter.arriveFrom({ x: -90, y: innerHeight * 0.75, width: 60 }); wake(); await nap(700);
+    if (!wasSlow) greeter.arriveFrom({ x: -90, y: innerHeight * 0.75, width: 60 }); wake(); await nap(700);
     for (const [act, head, text, ms] of lines) {
       if (busy()) break;
       wake(); if (head !== bubble.querySelector("b").textContent) speak(head, text);
@@ -785,7 +820,20 @@
     if (beside) greeter.point(r.left + 12, r.top + r.height * 0.75); else greeter.point(r.left + r.width * 0.72, r.top + 8);
     await nap(3200); if (!dialog.open) greeter.home();
   }
-  welcome();
+  /* boot, in the head of index.html, spoke for the robot until now. It also kept the button a visitor pressed too early. */
+  const { slow, wanted } = window.boot.ready();
+  if (wanted) { invite(); wanted.click(); } else welcome(slow);
+
+  async function news(head, text, mood) {
+    if (!dialog.open) wake();
+    speak(head, text); greeter.mood(mood); await nap(5000);
+    if (bubble.querySelector("b").textContent === head) invite();
+  }
+  addEventListener("offline", () => news("You are offline", "No problem, the tour and the demos still work.", "worried"));
+  addEventListener("online", () => {
+    for (const img of document.images) if (img.complete && !img.naturalWidth) img.src = img.src;
+    news("Back online", "Everything is here again.", "happy");
+  });
 
   /* ---------- page: the light that follows the pointer over the cards, and the progress bar fallback ---------- */
   for (const card of document.querySelectorAll(".topics li")) card.addEventListener("pointermove", (e) => {
