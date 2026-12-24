@@ -48,6 +48,7 @@ instead: `takes` in `ATTACKS`, in seconds, with the defences on and off.
 Any element with `data-peek="key"` shows that demo small. It is the real demo, not a recording: there is one engine, so one
 card plays at a time. The card under the pointer or with the keyboard focus plays first, otherwise the cards on screen take
 turns. `SHOWS` in `demos.js` says how long a card plays, what happens in it and when, and which second is its still picture.
+On phones two demo cards sit beside each other, without their text. `room` is for a demo that needs more width there.
 Cards only play while they are on screen and no demo is open. With reduced motion there are only still pictures, and if the
 scripts do not load, the line icons are shown instead.
 
@@ -71,7 +72,7 @@ loading, the robot also says when the visitor goes offline or comes back.
 
 The stylesheet link sits in the body, after that small robot, because browsers paint what comes before it.
 
-The links to `style.css` and the scripts end in `?v=4`. Raise the number when you change any of these files, so nobody
+The links to `style.css` and the scripts end in `?v=5`. Raise the number when you change any of these files, so nobody
 gets a new page with old files from the cache.
 
 ## The guided tour

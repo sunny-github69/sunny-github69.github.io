@@ -321,18 +321,38 @@ input[type="range"] { width: 10rem; height: 1.6rem; }
   .touring .stage { height: 38dvh; }
   .demo-head h2 { font-size: 1.15rem; }
   .top { flex-wrap: wrap; gap: .35rem 1rem; padding-block: .7rem .8rem; }
-  .top nav { width: 100%; justify-content: space-between; gap: .4rem; font-size: .9rem; white-space: nowrap; }
+  .top nav { width: 100%; justify-content: space-between; gap: .4rem; font-size: min(.9rem, 3.8vw); white-space: nowrap; }
   .facts, .feature, .pair { grid-template-columns: minmax(0, 1fr); }
   .job, .skills > div { grid-template-columns: minmax(0, 1fr); }
-  .watch .peek { aspect-ratio: 1; }
+  .watch .peek { aspect-ratio: 8 / 7; }
   .caption { min-height: 4.8em; }
   .threats button::before { left: -.7rem; }
   .works button { padding: .6rem .75rem; }
   .works button span { display: none; }
   .buddy { width: 3.5rem; }
   .contact { padding-bottom: 7.5rem; }
-  .topics { grid-template-columns: minmax(0, 1fr); }
-  .pair .peek { aspect-ratio: 8 / 7; }
+  /* Two demo cards beside each other: the picture and the name. The window that opens has the explanation. */
+  .topics { gap: .7rem; margin-top: 1.4rem; }
+  .topics li { grid-template-rows: auto 1fr; gap: .3rem; padding: .45rem .45rem .8rem; }
+  .topics li > :not(.peek) { margin-inline: .3rem; }
+  .topics h3 { font-size: 1rem; }
+  .topics p { display: none; }
+  .topics button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; font-size: 0; }
+  .topics .peek { margin-bottom: .2rem; }
+  .block { padding-block: 2.6rem; }
+  .pair { gap: 2.2rem; margin-top: 2.4rem; }
+  .pair .peek { aspect-ratio: 8 / 7; margin-bottom: .2rem; }
+  .pair article { gap: .6rem; }
+  .defend { gap: 1rem; margin-top: 1.4rem; }
+  .threats button { gap: .15rem; padding: .75rem 2.4rem .8rem 0; line-height: 1.4; }
+  .threats button::before { top: .75rem; bottom: .75rem; }
+  .threats button::after { top: 1.15rem; }
+  .rows { gap: 1.8rem; margin-top: 1.5rem; }
+  .map { margin-top: 1.4rem; }
+  .works { gap: .5rem; }
+  .skills > div { gap: .4rem; padding-block: .7rem; }
+  .skills ul { gap: .35rem; }
+  .skills li { padding: .1rem .5rem; font-size: .95rem; }
   #motion { order: 1; }
   .top .wide { display: none; }
   .touring[data-show="shield"] .stage { height: 27dvh; }

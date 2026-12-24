@@ -773,14 +773,14 @@
      There is one engine, so one card plays at a time: the one under the pointer or with the focus, otherwise the cards on
      screen take turns. The others keep their last picture. With reduced motion, or motion paused, there are only pictures. */
   const load = (n) => () => { plan.load = n; }, grow = (key) => () => { plan.parts[key] = true; };
-  /* lasts: seconds a card plays. picture: the second shown before it has played. beats: what happens, and when. */
+  /* room: the least width a demo needs on a very small card. lasts: seconds a card plays. picture: the second shown before it has played. beats: what happens, and when. */
   const SHOWS = {
     agents: { lasts: 12, picture: 1.9, beats: [[0.4, () => enter({ bad: 0 })], [4, () => enter({ bad: 2 })], [7, () => enter({ bad: 1 })]] },
     review: { picture: 9.7 },
     scale: { lasts: 13, picture: 9.5, beats: [[1.2, load(1)], [2.8, grow("lb")], [4.2, load(2)], [5.8, grow("cache")], [7.2, load(3)], [8.6, grow("queue")], [9.8, grow("replicas")]] },
     secure: { lasts: 11, picture: 2.4, beats: [[0.3, () => enter({ threat: 1 })], [3.6, () => enter({ threat: 2 })], [6.4, () => enter({ threat: 0 })]] },
-    queue: { lasts: 12, picture: 4, beats: [[0.4, () => pour(26, 3)]] },
-    steps: { lasts: 11, picture: 3, beats: [[0.2, () => pour(3, 0.6)], [4, () => { flowJob.failNext = true; pour(2, 0.4); }]] },
+    queue: { room: 400, lasts: 12, picture: 4, beats: [[0.4, () => pour(26, 3)]] },
+    steps: { room: 400, lasts: 11, picture: 3, beats: [[0.2, () => pour(3, 0.6)], [4, () => { flowJob.failNext = true; pour(2, 0.4); }]] },
     limit: { lasts: 11, picture: 3.2, beats: [[0.6, () => pour(26, 2.4)], [6, () => pour(20, 2)]] },
     query: { lasts: 13, picture: 2.5, beats: [[0.2, () => pour(8, 3)], [6, () => { table.index = true; }], [8, () => pour(14, 3)]] },
     logs: { picture: 5.4 }, rag: { picture: 8 }, correct: { picture: 7 }, toolkit: { picture: 10.5 }, platform: { picture: 13.8 }, shield: { picture: 2.1 }
@@ -793,7 +793,7 @@
   const unpainted = [];
   /* A card is small, so its demo is laid out larger and then scaled down. */
   function prepare(card) {
-    const { story } = demos[card.key], r = card.el.getBoundingClientRect(), w = Math.max(r.width, r.width > 440 ? 640 : 400), dpr = Math.min(devicePixelRatio || 1, 2);
+    const { story } = demos[card.key], r = card.el.getBoundingClientRect(), w = Math.max(r.width, r.width > 440 ? 640 : r.width > 200 ? 400 : SHOWS[card.key].room ?? 300), dpr = Math.min(devicePixelRatio || 1, 2);
     name = card.key; Object.assign(play, { t: story ? 0 : -1, on: false, at: -1 }); layout(w, (w * r.height) / r.width); reset();
     card.screen.width = r.width * dpr; card.screen.height = r.height * dpr;
     if (story) { play.on = true; return; }
