@@ -1,6 +1,6 @@
 /* Small working demos, opened from the page into one dialog.
    Balls are requests, drawn as beads of light by look.js. They come in at the top right, go through one mechanism and leave at the bottom right.
-   Nothing runs until a demo is opened, and everything stops when it is closed. */
+   The same demos also play small on the cards of the page, one at a time, while no demo is open. */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -28,7 +28,9 @@
   const table = { index: false, batch: false, cells: [], ready: 0, timeouts: 0 };
   const flowJob = { nodes: [], ready: 0, failNext: false, broken: null };
   const rand = (a, b) => a + Math.random() * (b - a);
-  const say = (text) => { if ($("status").textContent !== text) $("status").textContent = text; };
+  /* caption: the line under the AI security picture on the page, while that picture plays. */
+  let caption = null;
+  const say = (text) => { for (const el of [$("status"), caption]) if (el && el.textContent !== text) el.textContent = text; };
 
   /* ---------- layout, in pixels of the stage box ---------- */
   const seg = (x1, y1, x2, y2, extra) => ({ x1, y1, x2, y2, ...extra });
@@ -158,8 +160,8 @@
   /* The demos that tell a story: play.t is the time in it, -1 before the start. */
   const stories = createStories({ ctx, look, colors: { text: TEXT, lit: LIT, alert: ALERT } }), play = { t: -1, on: false, at: -1 };
   for (const [key, story] of Object.entries(stories)) layouts[key] = () => story.layout(W, H);
-  function layout() {
-    W = box.clientWidth; H = box.clientHeight;
+  function layout(w = box.clientWidth, h = box.clientHeight) {
+    W = w; H = h;
     R = Math.max(7, Math.min(12, W / 75)); pipeW = R * 2 + 10; gx = W - pipeW / 2 - 6;
     stage = shape(); layouts[name](stage, gx - LEFT);
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -476,7 +478,10 @@
     agents: { title: "AI agents", text: "Three small agents watch every change, and each one looks for a single kind of problem. Slip a bad change into the line.", rest: "Nothing suspicious so far.", every: 0.8, meet: runBooths, draw: drawBooths },
     shield: { title: "AI security", text: "One AI system with a guard at every step. Pick an attack, then switch the defences off and watch it again. A scripted example.", rest: "Pick an attack.", run: defence.step, draw: defence.draw },
     logs: { title: "AI log analyst", text: "What happens when a service starts failing at night.", story: stories.logs, run: runStory, draw: drawStory },
-    rag: { title: "RAG engine", text: "How a question gets an answer from your own documents instead of a guess.", story: stories.rag, run: runStory, draw: drawStory }
+    rag: { title: "RAG engine", text: "How a question gets an answer from your own documents instead of a guess.", story: stories.rag, run: runStory, draw: drawStory },
+    correct: { story: stories.correct, run: runStory, draw: drawStory },
+    toolkit: { story: stories.toolkit, run: runStory, draw: drawStory },
+    platform: { story: stories.platform, run: runStory, draw: drawStory }
   };
 
   /* ---------- buttons that start something ----------
@@ -515,7 +520,9 @@
   function drawStory() { demos[name].story.draw(play.t, clock); }
   function showStep() {
     const story = demos[name].story, at = story.stepAt(play.t); if (at === play.at) return;
-    play.at = at; if (at >= 0) say(story.steps[at].say);
+    play.at = at;
+    if (!dialog.open) { playing?.host.querySelectorAll("[data-step]").forEach((li) => li.classList.toggle("now", +li.dataset.step === at)); return; }
+    if (at >= 0) say(story.steps[at].say);
     [...$("script").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.firstElementChild.setAttribute("aria-current", "step"); else li.firstElementChild.removeAttribute("aria-current"); });
   }
   function runStory(dt) {
@@ -550,7 +557,7 @@
     document.querySelectorAll("[data-part]").forEach((c) => { c.checked = plan.parts[c.dataset.part] = false; });
   }
   function open(key, touring = false) {
-    dialog.dataset.show = key; clearJobs();
+    stopCards(); dialog.dataset.show = key; clearJobs();
     const d = demos[key]; name = key; openStory(d);
     $("demoTitle").textContent = d.title; $("demoText").textContent = d.text; $("status").textContent = d.rest ?? "";
     document.querySelectorAll(".controls").forEach((c) => c.classList.toggle("on", c.dataset.for.split(" ").includes(key)));
@@ -560,7 +567,7 @@
     if (d.story && !touring && !paused) playFrom(0);
     last = performance.now(); raf = requestAnimationFrame(frame);
   }
-  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); play.on = false; clearJobs(); balls = []; mouse.on = false; });
+  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); play.on = false; clearJobs(); balls = []; mouse.on = false; nextCard(); });
   $("close").addEventListener("click", () => dialog.close());
   if (!("closedBy" in HTMLDialogElement.prototype)) dialog.addEventListener("click", (e) => {
     if (e.target !== dialog) return;
@@ -568,7 +575,7 @@
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
   });
   document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
-    greeter.stop(); globe.stop(); open(b.dataset.demo);
+    greeter.stop(); globe.stop(); buddy.stop(); open(b.dataset.demo);
     if (b.dataset.attack) startAttack(b.dataset.attack);
   }));
   new ResizeObserver(() => {
@@ -606,6 +613,7 @@
   /* ---------- the tour: the guide opens each demo, flies to its controls, presses them and says what is happening ---------- */
   const globe = createGlobe($("globe"), calm);
   const greeter = createRobot(document.querySelector("#tour .bot"), calm), helper = createRobot(document.querySelector("#guide .bot"), calm);
+  const buddy = createRobot(document.querySelector("#buddy .bot"), calm), homes = document.querySelectorAll("#tour .bot, #buddy .bot");
   const nap = (ms) => new Promise((done) => setTimeout(done, ms));
   const part = (k) => [`[data-part="${k}"]`];
   /* Each stop is a demo and its beats. A beat has: at (second), say, press (list of [selector, slider value]),
@@ -733,10 +741,10 @@
     tour.beat++; tour.waited = 0;
     if (b.say) perform(b); else if (tour.at < TOUR.length - 1) stop(tour.at + 1);
   }
-  function startTour() {
-    const from = greeter.centre();
+  function startTour(guide) {
+    const from = guide.centre();
     clearInterval(tour.timer); stop(0); $("next").focus();
-    greeter.stop(); globe.stop(); $("tour").querySelector(".bot").style.visibility = "hidden"; helper.arriveFrom(from);
+    greeter.stop(); globe.stop(); buddy.stop(); for (const bot of homes) bot.style.visibility = "hidden"; helper.arriveFrom(from);
     let before = performance.now();
     tour.timer = setInterval(() => {
       const now = performance.now(), dt = Math.min(0.5, (now - before) / 1000); before = now;
@@ -745,12 +753,13 @@
     }, 100);
   }
   function endTour() {
-    if (tour.at < 0) { wake(); return; }
+    if (tour.at < 0) { wake(); stirBuddy(); return; }
     clearInterval(tour.timer); tour.at = -1; tour.visit++; helper.stop();
     $("guide").hidden = $("timeline").hidden = true; $("demoText").hidden = false; dialog.classList.remove("touring");
-    $("tour").querySelector(".bot").style.visibility = ""; wake(); greeter.wave(); greeter.hop();
+    for (const bot of homes) bot.style.visibility = "";
+    wake(); stirBuddy(); const guide = greeterSeen ? greeter : buddy; guide.wave(); guide.hop();
   }
-  $("tour").addEventListener("click", startTour);
+  $("tour").addEventListener("click", () => startTour(greeter));
   $("next").addEventListener("click", () => (tour.at === TOUR.length - 1 ? dialog.close() : stop(tour.at + 1)));
   $("back").addEventListener("click", () => stop(Math.max(0, tour.at - 1)));
   /* When visitors try a control themselves, the guide waits for them. */
@@ -759,6 +768,101 @@
     tour.held = true; helper.home(); helper.mood("happy");
     $("guideText").textContent = "Go ahead, try it yourself. Press Next when you are ready.";
   }));
+
+  /* ---------- the demos on the cards ----------
+     There is one engine, so one card plays at a time: the one under the pointer or with the focus, otherwise the cards on
+     screen take turns. The others keep their last picture. With reduced motion, or motion paused, there are only pictures. */
+  const load = (n) => () => { plan.load = n; }, grow = (key) => () => { plan.parts[key] = true; };
+  /* lasts: seconds a card plays. picture: the second shown before it has played. beats: what happens, and when. */
+  const SHOWS = {
+    agents: { lasts: 12, picture: 1.9, beats: [[0.4, () => enter({ bad: 0 })], [4, () => enter({ bad: 2 })], [7, () => enter({ bad: 1 })]] },
+    review: { picture: 9.7 },
+    scale: { lasts: 13, picture: 9.5, beats: [[1.2, load(1)], [2.8, grow("lb")], [4.2, load(2)], [5.8, grow("cache")], [7.2, load(3)], [8.6, grow("queue")], [9.8, grow("replicas")]] },
+    secure: { lasts: 11, picture: 2.4, beats: [[0.3, () => enter({ threat: 1 })], [3.6, () => enter({ threat: 2 })], [6.4, () => enter({ threat: 0 })]] },
+    queue: { lasts: 12, picture: 4, beats: [[0.4, () => pour(26, 3)]] },
+    steps: { lasts: 11, picture: 3, beats: [[0.2, () => pour(3, 0.6)], [4, () => { flowJob.failNext = true; pour(2, 0.4); }]] },
+    limit: { lasts: 11, picture: 3.2, beats: [[0.6, () => pour(26, 2.4)], [6, () => pour(20, 2)]] },
+    query: { lasts: 13, picture: 2.5, beats: [[0.2, () => pour(8, 3)], [6, () => { table.index = true; }], [8, () => pour(14, 3)]] },
+    logs: { picture: 5.4 }, rag: { picture: 8 }, correct: { picture: 7 }, toolkit: { picture: 10.5 }, platform: { picture: 13.8 }, shield: { picture: 2.1 }
+  };
+  const cards = [...document.querySelectorAll("[data-peek]")].map((el) => {
+    const screen = document.createElement("canvas"); screen.setAttribute("aria-hidden", "true"); el.append(screen);
+    return { el, key: el.dataset.peek, screen, host: el.closest("li, article, .defend"), seen: false };
+  });
+  let playing = null, chosen = null, cardRaf = 0, painting = false;
+  const unpainted = [];
+  /* A card is small, so its demo is laid out larger and then scaled down. */
+  function prepare(card) {
+    const { story } = demos[card.key], r = card.el.getBoundingClientRect(), w = Math.max(r.width, r.width > 440 ? 640 : 400), dpr = Math.min(devicePixelRatio || 1, 2);
+    name = card.key; Object.assign(play, { t: story ? 0 : -1, on: false, at: -1 }); layout(w, (w * r.height) / r.width); reset();
+    card.screen.width = r.width * dpr; card.screen.height = r.height * dpr;
+    if (story) { play.on = true; return; }
+    advance(4); for (const [at, run] of card.key === "shield" ? nextAttack(card) : SHOWS[card.key].beats) pending.push({ at: clock + at, run });
+  }
+  /* The AI security picture shows one attack at a time: the one pointed at in the list, otherwise the next in line. */
+  function nextAttack(card) {
+    const key = card.first ? card.attack ?? defence.keys[(card.turn = ((card.turn ?? -1) + 1) % defence.keys.length)] : "inject", START = 0.2, READ = 2.6;
+    caption = card.host.querySelector(".caption"); card.lasts = START + defence.takes(key) + READ;
+    if (card.first) for (const b of card.host.querySelectorAll("[data-attack]")) b.classList.toggle("now", b.dataset.attack === key);
+    return [[START, () => defence.attack(key)]];
+  }
+  function advance(seconds) { for (let i = 0; i < seconds / STEP; i++) step(STEP); }
+  function paint(card) { draw(); card.screen.getContext("2d").drawImage(canvas, 0, 0, card.screen.width, card.screen.height); card.el.classList.add("on"); }
+  /* A card that is cut short goes back to its first picture, so it never stays on a half-empty scene. */
+  function stopCards() {
+    cancelAnimationFrame(cardRaf);
+    if (playing) { playing.screen.getContext("2d").drawImage(playing.first, 0, 0, playing.screen.width, playing.screen.height); if (caption) caption.textContent = playing.words; }
+    finishCard();
+  }
+  function finishCard() { playing?.host.querySelectorAll(".now").forEach((el) => el.classList.remove("now")); playing = caption = null; }
+  function nextCard() {
+    stopCards(); if (dialog.open) return;
+    if (unpainted.length) { if (!painting) { painting = true; idle(paintNext); } return; }
+    if (still || calm.matches) return;
+    const seen = cards.filter((c) => c.seen && c.first), after = seen.find((c) => cards.indexOf(c) > nextCard.last) ?? seen[0], card = chosen?.first ? chosen : after;
+    if (card) playCard(card);
+  }
+  nextCard.last = -1;
+  function playCard(card) {
+    stopCards(); playing = card; nextCard.last = cards.indexOf(card); prepare(card);
+    const lasts = card.lasts ?? SHOWS[card.key].lasts ?? demos[card.key].story.total + 0.6; let before = performance.now(), spent = 0, owed = 0;
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - before) / 1000); before = now; spent += dt; owed += dt;
+      while (owed >= STEP) { step(STEP); owed -= STEP; }
+      paint(card); if (spent < lasts) cardRaf = requestAnimationFrame(tick); else { finishCard(); nextCard(); }
+    };
+    cardRaf = requestAnimationFrame(tick);
+  }
+  /* The first pictures are painted one by one, in quiet moments, shortly before the cards scroll into view. */
+  const idle = (run) => (window.requestIdleCallback ? requestIdleCallback(run, { timeout: 150 }) : setTimeout(run, 60));
+  function paintNext() {
+    painting = false; if (dialog.open) return;
+    const card = unpainted.shift(); if (!card) return;
+    prepare(card); advance(SHOWS[card.key].picture); paint(card); card.words = caption?.textContent; caption = null;
+    card.first = document.createElement("canvas"); card.first.width = card.screen.width; card.first.height = card.screen.height; card.first.getContext("2d").drawImage(card.screen, 0, 0);
+    nextCard();
+  }
+  /* The engine is shared, so a card that is playing in view is not interrupted to paint others that are still out of view. */
+  const near = new IntersectionObserver((changes) => {
+    for (const e of changes) if (e.isIntersecting) { near.unobserve(e.target); unpainted.push(cards.find((c) => c.el === e.target)); }
+    if (unpainted.length && !playing) nextCard();
+  }, { rootMargin: "900px" });
+  const onScreen = new IntersectionObserver((changes) => {
+    for (const e of changes) cards.find((c) => c.el === e.target).seen = e.intersectionRatio >= 0.6;
+    if (!playing?.seen || cards.some((c) => c.seen && !c.first)) nextCard();
+  }, { threshold: 0.6 });
+  for (const card of cards) {
+    near.observe(card.el); onScreen.observe(card.el);
+    const choose = () => { chosen = card; if (playing !== card) nextCard(); }, leave = () => { if (chosen === card) chosen = null; };
+    card.host.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !cards.some((c) => c.host.querySelector(":focus-visible"))) choose(); }); card.host.addEventListener("pointerleave", leave);
+    card.host.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) choose(); }); card.host.addEventListener("focusout", leave);
+    if (card.key !== "shield") continue;
+    for (const b of card.host.querySelectorAll("[data-attack]")) {
+      const show = () => { card.attack = b.dataset.attack; chosen = card; nextCard(); }, off = () => { card.attack = null; };
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(); }); b.addEventListener("pointerleave", off);
+      b.addEventListener("focus", () => { if (b.matches(":focus-visible")) show(); }); b.addEventListener("blur", off);
+    }
+  }
 
   /* The front page robot stays awake while the visitor is active, and dozes off after a few quiet seconds. */
   const AWAKE_FOR = 5000;
@@ -779,10 +883,47 @@
   $("motion").addEventListener("click", () => {
     still = !still; document.documentElement.classList.toggle("still", still);
     $("motion").setAttribute("aria-label", still ? "Play motion" : "Pause motion");
-    if (still) { clearTimeout(dozing); greeter.drift(0, 0); greeter.rest(); globe.rest(); greeter.mood("calm"); } else wake();
+    if (still) { clearTimeout(dozing); greeter.drift(0, 0); greeter.rest(); globe.rest(); greeter.mood("calm"); clearTimeout(buddyDoze); buddy.rest(); buddy.mood("calm"); } else { wake(); stirBuddy(); }
+    if (still) stopCards(); else nextCard();
   });
   $("tour").addEventListener("pointerenter", () => { if (still) return; greeter.wave(); greeter.hop(-160); });
-  new IntersectionObserver(([entry]) => { greeterSeen = entry.isIntersecting; if (greeterSeen) wake(); else { clearTimeout(dozing); greeter.stop(); globe.stop(); } }).observe($("tour"));
+  new IntersectionObserver(([entry]) => { greeterSeen = entry.isIntersecting; if (greeterSeen) wake(); else { clearTimeout(dozing); greeter.stop(); globe.stop(); } showBuddy(); }).observe($("tour"));
+
+  /* The small robot in the corner: it comes along once the front page robot is out of view, and says one line per section.
+     Pressing it starts the tour. The visitor can send it away for the rest of the visit. */
+  const LINES = {
+    "ai-security": "Open an attack, then switch the defences off.", experience: "This is how a request travels.", practice: "These are all live. Open one and play.",
+    skills: "Pick a project to see what is inside.", projects: "Small tools for real problems.", contact: "That’s everything. Say hello!"
+  };
+  const corner = $("buddy"), told = new Set();
+  let buddyOut = false, buddyDoze = 0, hush = 0, section = "", sentAway = false;
+  try { sentAway = sessionStorage.getItem("robot") === "away"; } catch { /* storage can be switched off, then it simply comes back */ }
+  function stirBuddy() {
+    if (!buddyOut || still || calm.matches || dialog.open) return;
+    if (corner.querySelector(".bot").dataset.mood === "asleep") buddy.mood("calm");
+    buddy.start(); clearTimeout(buddyDoze); buddyDoze = setTimeout(() => { buddy.look(0, 0); buddy.rest(); buddy.mood("asleep"); }, AWAKE_FOR);
+  }
+  function showBuddy() {
+    const out = !greeterSeen && !sentAway; if (out === buddyOut) return;
+    if (!out && corner.contains(document.activeElement)) $("tour").focus({ preventScroll: true });
+    buddyOut = out; corner.classList.toggle("on", out);
+    if (!out) { buddy.stop(); clearTimeout(buddyDoze); corner.classList.remove("says"); return; }
+    const from = greeter.centre(); if (!still) buddy.arriveFrom({ ...from, y: Math.max(-90, from.y) }); stirBuddy(); tell();
+  }
+  function tell() {
+    if (!buddyOut || dialog.open || told.has(section) || !LINES[section]) return;
+    told.add(section); corner.firstElementChild.textContent = LINES[section]; corner.classList.add("says"); stirBuddy();
+    buddy.talk(LINES[section].length * 0.045); buddy.mood(section === "contact" ? "happy" : "calm"); if (section === "contact") buddy.wave();
+    clearTimeout(hush); hush = setTimeout(() => corner.classList.remove("says"), 4500);
+  }
+  /* A section counts once it has been in the middle of the screen for a moment, so jumping past it stays quiet. */
+  const middle = new IntersectionObserver((changes) => { for (const e of changes) if (e.isIntersecting) { section = e.target.id; setTimeout(() => { if (section === e.target.id) tell(); }, 400); } }, { rootMargin: "-45% 0px -50%" });
+  for (const id of Object.keys(LINES)) middle.observe($(id));
+  $("buddyGo").addEventListener("click", () => { corner.classList.remove("says"); startTour(buddy); });
+  $("buddyGo").addEventListener("pointerenter", () => { if (!still) { stirBuddy(); buddy.wave(); } });
+  $("buddyOff").addEventListener("click", () => { sentAway = true; showBuddy(); try { sessionStorage.setItem("robot", "away"); } catch { /* see above */ } });
+  addEventListener("pointermove", (e) => { if (!buddyOut || dialog.open || still) return; const c = buddy.centre(); buddy.look((e.clientX - c.x) / 400, (e.clientY - c.y) / 400); stirBuddy(); }, { passive: true });
+  for (const type of ["scroll", "keydown", "pointerdown"]) addEventListener(type, stirBuddy, { passive: true });
 
   /* The welcome: the robot flies in, waves, introduces itself and points at the invitation. It plays once. */
   const bubble = $("bubble"), halves = Math.round(WHOLE / 30), minutes = `${Math.floor(halves / 2)}${halves % 2 ? "½" : ""}`;

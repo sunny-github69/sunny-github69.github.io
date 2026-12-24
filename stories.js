@@ -1,4 +1,5 @@
 /* Three demos that tell a story step by step: the AI log analyst, the RAG engine and the automated code review.
+   Three more scenes are only shown small on the page: QuickCorrect, the multi-agent toolkit and the platform from the experience section.
    A scene is drawn only from the time in the story, so it can jump to any step and always looks the same there.
    Everything on screen is written in advance. No model is called. */
 const createStories = ({ ctx, look, colors }) => {
@@ -244,10 +245,10 @@ const createStories = ({ ctx, look, colors }) => {
       box(s.x, y + s.size * 0.9, s.w, 6, "rgb(120 140 255 / .18)", "", 3); box(s.x, y + s.size * 0.9, Math.max(6, (s.w * seen) / 2400), 6, LIT, "", 3); look.glow(s.x + (s.w * seen) / 2400, y + s.size * 0.9 + 3, 16, 12, LIT, 0.8);
     }
     if (at === 2) {
-      const high = Math.min(s.size * 3.6, (panel.y + panel.h - asked) / 3.1);
+      const room = panel.y + panel.h - asked - s.size * 0.5, high = Math.max(s.size * 1.45, Math.min(s.size * 3.6, room / 3)), roomy = high > s.size * 2.2;
       [["Policy guide, page 12", 0.94], ["Policy guide, page 13", 0.88], ["Claims handbook, page 4", 0.81]].forEach(([title, match], i) => {
         const on = ease(p(2, 0.1 + i * 0.16, 0.4 + i * 0.16)), y = asked + s.size * 0.8 + i * high;
-        faded(on, () => { write(title, s.x, y, s.size, TEXT, { weight: 600 }); write(`${Math.round(match * 100)}% match`, s.x + s.w, y, s.size * 0.92, LIME, { weight: 650, align: "right" }); box(s.x, y + s.size * 0.6, s.w, 5, "rgb(120 140 255 / .18)", "", 2); box(s.x, y + s.size * 0.6, s.w * match * on, 5, LIME, "", 2); });
+        faded(on, () => { write(title, s.x, y, s.size, TEXT, { weight: 600 }); write(`${Math.round(match * 100)}% match`, s.x + s.w, y, s.size * 0.92, LIME, { weight: 650, align: "right" }); if (!roomy) return; box(s.x, y + s.size * 0.6, s.w, 5, "rgb(120 140 255 / .18)", "", 2); box(s.x, y + s.size * 0.6, s.w * match * on, 5, LIME, "", 2); });
       });
     }
     if (at < 3) return;
@@ -350,7 +351,101 @@ const createStories = ({ ctx, look, colors }) => {
     if (at < 0) waiting(at, screen(panel, "Pull request")); else pages[at](p);
   }
 
+  /* ---------- QuickCorrect ---------- */
+  /* Each word as [typed, corrected]. One entry alone stays as it is: names, ticket numbers and words that were fine. */
+  const NOTES = [
+    [["hey", "Hey"], ["@riya,"], ["pls", "please"], ["chek", "check"], ["ABC-123"], ["before"], ["tommorow", "tomorrow."]],
+    [["kal", "Kal"], ["tak"], ["ABC-123"], ["ka"], ["fix"], ["deploy"], ["kr", "kar"], ["dunga,"], ["test"], ["chal"], ["rha", "raha"], ["h", "hai."]]
+  ];
+  const KEYS = ["⌃", "⌥", "G"], desk = { panel: {}, keys: {}, ai: {}, z: 50 };
+  const isKept = (word) => /^@|\d/.test(word);
+  function layoutCorrect() {
+    desk.panel = { x: W * 0.05, y: H * 0.07, w: W * 0.9, h: H * 0.52 }; desk.z = Math.min(64, H * 0.22, W * 0.14);
+    desk.keys = { x: W * 0.27, y: H * 0.8 }; desk.ai = { x: W * 0.74, y: H * 0.79 };
+  }
+  function keycap(sign, x, y, z, down) {
+    const lift = z * 0.16 * (1 - down); look.glow(x, y, z, z * 0.8, LIME, 0.15 + down * 0.6);
+    box(x - z / 2, y - z / 2 + z * 0.16, z, z, "#0a0e2c", look.rgba(LIT, 0.35), 8);
+    const f = ctx.createLinearGradient(0, y - z / 2, 0, y + z / 2); f.addColorStop(0, down > 0.5 ? "#5d7d1f" : "#4a549c"); f.addColorStop(1, down > 0.5 ? "#2b3c0c" : "#1b2152");
+    box(x - z / 2, y - z / 2 + z * 0.16 - lift, z, z * 0.92, f, down > 0.5 ? LIME : look.rgba(LIT, 0.6), 8);
+    write(sign, x, y + z * 0.3 - lift, z * 0.42, "#ffffff", { weight: 600, align: "center" });
+  }
+  function drawCorrect(at, p) {
+    const { panel, keys, ai, z } = desk, turn = Math.max(0, Math.floor(at / 4)), k = at < 0 ? 0 : at % 4, q = (a, b) => (at < 0 ? 0 : p(at, a, b)), words = NOTES[turn];
+    const fixed = k === 2 ? q(0.1, 0.9) * words.length : k === 3 ? words.length : 0, size = Math.min(wide ? 27 : 19, panel.w * 0.052), press = k === 1 ? Math.sin(Math.PI * q(0.35, 0.95)) : 0, light = k >= 2 ? LIME : LIT;
+    look.fibre({ x: keys.x + z * 1.9, y: keys.y }, ai, k > 0); look.fibre(ai, { x: ai.x, y: panel.y + panel.h }, k === 2);
+    if (k === 1 && q(0.5, 1) > 0) look.pulse({ x: keys.x + z * 1.9, y: keys.y }, ai, q(0.5, 1), LIME, 5); if (k === 2) flowing(ai, { x: ai.x, y: panel.y + panel.h }, 2, 1.2, LIME, 4.5);
+    KEYS.forEach((sign, i) => keycap(sign, keys.x + (i - 1) * z * 1.2, keys.y, z, press)); look.machine(ai.x, ai.y, z * 1.25, { kind: "chip", light, clock: clock * (k === 2 ? 2.4 : 1) });
+    const room = screen(panel, turn ? "Message, in Hinglish" : "Message", light), high = size * 1.75; let x = room.x, y = room.y + size * 1.25, letters = k === 0 && at >= 0 ? words.reduce((n, w) => n + w[0].length + 1, 0) * q(0.05, 0.85) : 1e9;
+    for (const [i, word] of words.entries()) {
+      if (letters <= 0) break;
+      const done = i < fixed, now = (done && word[1]) || word[0], changed = done && word.length > 1, kept = done && isKept(word[0]);
+      ctx.font = `600 ${size}px ${PLAIN}`; const w = ctx.measureText(now).width; if (x + w > room.x + room.w) { x = room.x; y += high; }
+      if (k === 1) box(x - 5, y - size, w + size * 0.55, size * 1.4, look.rgba(LIT, 0.28 * q(0, 0.3)), "", 2);
+      if (kept) box(x - 5, y - size * 1.02, w + 10, size * 1.42, look.rgba(LIT, 0.14), look.rgba(LIT, 0.8), 5);
+      if (done && i > fixed - 1.2 && k === 2) look.glow(x + w / 2, y - size * 0.3, w, size * 1.6, LIME, 0.7);
+      write(now.slice(0, Math.ceil(letters)), x, y, size, changed ? LIME : kept ? LIT : TEXT, { weight: 600 }); letters -= now.length + 1; x += w + size * 0.42;
+    }
+  }
+
+  /* ---------- multi-agent toolkit ---------- */
+  const crew = { agents: [], notes: {}, panel: {}, z: 60 };
+  function layoutToolkit() {
+    crew.z = wide ? Math.min(78, H * 0.21) : Math.min(58, W * 0.15, H * 0.2);
+    crew.agents = [["Security", "scanner"], ["Tests", "keys"], ["Review", "lens"]].map(([name, kind], i) => ({ name, kind, x: wide ? W * (0.1 + i * 0.185) : W * (0.17 + i * 0.33), y: H * (wide ? 0.3 : 0.25) }));
+    crew.notes = wide ? { x: W * 0.285, y: H * 0.77 } : { x: W * 0.17, y: H * 0.73 };
+    crew.panel = wide ? { x: W * 0.6, y: H * 0.1, w: W * 0.37, h: H * 0.8 } : { x: W * 0.35, y: H * 0.53, w: W * 0.62, h: H * 0.43 };
+  }
+  function drawToolkit(at, p) {
+    const { agents, notes, panel, z } = crew, r = wide ? 8 : 6, dot = wide ? 4.5 : 3.5, learned = at > 3 || (at === 3 && p(3, 0.4) > 0);
+    agents.forEach((a, i) => { const know = at >= 2 && (i === 0 || learned); look.fibre(a, notes, at >= 2, know ? LIME : "#7f8dff"); });
+    if (at === 2) flowing(agents[0], notes, 2, 1, LIME, dot); if (at === 3) for (const a of agents.slice(1)) flowing(notes, a, 2, 1, LIME, dot);
+    agents.forEach((a, i) => {
+      const bad = (at === 1 && i === 0 && p(1, 0.45) > 0) || (at === 4 && i === 2 && p(4, 0.2, 0.45) > 0 && p(4, 0.45) <= 0), light = at >= 2 && (i === 0 || learned) ? LIME : LIT;
+      look.machine(a.x, a.y, z, { kind: a.kind, bad, light, clock: clock + i }); label(a.name, a.x, a.y, z, bad ? "#ff8ba0" : TEXT);
+      const top = a.y - z * 0.62, fall = (clock * 0.55 + i * 0.37) % 1; if (at < 1 || at === 3 || (at === 4 && i !== 2) || (at === 1 && i !== 0)) look.bead(a.x, mix(-r, top, fall), r * (fall > 0.9 ? (1 - fall) * 10 : 1), "#7f8dff", { clock });
+    });
+    if (at === 1) look.bead(agents[0].x, mix(-r, agents[0].y - z * 0.72, ease(p(1, 0, 0.45))), r, ALERT, { bad: true, clock });
+    if (at === 4) { const caught = p(4, 0.22, 0.4); if (caught < 1) look.bead(agents[2].x, mix(-r, agents[2].y - z * 0.72, ease(p(4, 0, 0.22))), r * (1 - caught), ALERT, { bad: true, clock }); tick(agents[2].x + z * 0.5, agents[2].y - z * 0.5, z * 0.2, p(4, 0.45, 0.6)); }
+    look.machine(notes.x, notes.y, z * 1.05, { kind: "drum", light: at >= 2 ? LIME : LIT, clock }); label("Shared notes", notes.x, notes.y, z * 1.05);
+    const room = screen(panel, "What the team knows", at >= 2 ? LIME : LIT), size = room.size * (wide ? 1.4 : 1.08), rows = ["Filter by customer in every query", "Test the empty case too"];
+    let y = room.y + size * 1.1; y = typed(rows[1], room.x, y, room.w, size, 1, MUTED, 550) + size * 0.5;
+    if (at >= 2) y = typed(rows[0], room.x, y, room.w, size, at === 2 ? p(2, 0.35, 0.95) : 1, LIME, 650) + size * 0.7;
+    if (at === 4 && p(4, 0.45) > 0) tag("Caught at once", room.x, y + size * 0.4, size * 0.95, LIME, p(4, 0.45, 0.6));
+  }
+
+  /* The platform: it is built up part by part, in the order of the list beside it. */
+  const plant = { nodes: {}, z: 60 };
+  function layoutPlatform() {
+    const col = [0.16, 0.5, 0.83].map((u) => W * u), row = [0.15, 0.48, 0.81].map((v) => H * v), put = (name, kind, c, r, from) => ({ name, kind, x: col[c], y: row[r], from });
+    plant.z = Math.min(W, H) * 0.165;
+    plant.nodes = {
+      users: put("Users", "globe", 0, 0, 0), gate: put("Access check", "scanner", 1, 0, 0), service: put("Services", "server", 2, 0, 0),
+      queue: put("Queue", "slots", 1, 1, 1), worker: put("Lambda", "chip", 1, 2, 1), data: put("Database", "drum", 2, 2, 0),
+      files: put("Documents", "screen", 0, 2, 4), reader: put("AI reader", "lens", 0, 1, 4)
+    };
+  }
+  function drawPlatform(at, p) {
+    const n = plant.nodes, z = plant.z, here = (from) => at >= from, dot = 3.6;
+    const LINKS = [["users", "gate", 0], ["gate", "service", 0], ["service", "data", 0], ["service", "queue", 1], ["queue", "worker", 1], ["worker", "data", 1], ["files", "reader", 4], ["reader", "queue", 4]];
+    for (const [a, b, from] of LINKS) { look.fibre(n[a], n[b], here(from), at === from ? LIT : "#7f8dff"); if (here(from)) flowing(n[a], n[b], 1, 0.75, at === 3 && a === "service" && b === "data" ? LIME : at === from ? LIME : LIT, dot); }
+    const refused = at === 2 && p(2, 0.4) > 0;
+    for (const [id, o] of Object.entries(n)) {
+      const copies = id === "service" && at >= 0 ? 1 + Math.round(at > 0 ? 2 : p(0, 0.3, 0.9) * 2) : id === "worker" && at >= 1 ? 1 + Math.round(at > 1 ? 2 : p(1, 0.4, 0.95) * 2) : 1;
+      look.machine(o.x, o.y, z, { kind: o.kind, on: here(o.from), copies, bad: id === "gate" && refused && p(2, 0.4, 0.75) < 1, light: at === 3 && id === "data" ? LIME : LIT, clock });
+      label(o.name, o.x, o.y, z, here(o.from) ? TEXT : MUTED);
+    }
+    if (at === 2) {
+      if (!refused) look.bead(mix(n.users.x, n.gate.x - z * 0.5, ease(p(2, 0, 0.4))), n.gate.y, 7, ALERT, { bad: true, clock });
+      else tag("Not your data", n.gate.x - z * 0.85, n.gate.y + z * 1.25, 12.5, ALERT, p(2, 0.4, 0.6));
+    }
+    if (at === 3) tag("Index used", n.data.x - z * 0.75, mix(n.service.y, n.data.y, 0.5), 12.5, LIME, p(3, 0.15, 0.4));
+  }
+
   return {
+    platform: story([2.6, 3.2, 2.8, 2.6, 3.2].map((takes) => ({ takes })), layoutPlatform, drawPlatform),
+    correct: story([2.4, 1.4, 1.8, 2, 2.6, 1.4, 2, 2.2].map((takes) => ({ takes })), layoutCorrect, drawCorrect),
+    toolkit: story([1.6, 2, 2.4, 1.8, 3].map((takes) => ({ takes })), layoutToolkit, drawToolkit),
     logs: story([
       { name: "Collect", takes: 3, say: "Reads the last few hours of error logs from every running service." },
       { name: "Sort", takes: 2.8, say: "One service jumps to 9 errors a minute. That is marked critical." },

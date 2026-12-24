@@ -90,13 +90,14 @@ window.boot = (() => {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap"></noscript>
-<link rel="preload" href="style.css?v=3" as="style">
-<script src="globe.js?v=3" defer onerror="boot.stuck()"></script>
-<script src="robot.js?v=3" defer onerror="boot.stuck()"></script>
-<script src="look.js?v=3" defer onerror="boot.stuck()"></script>
-<script src="stories.js?v=3" defer onerror="boot.stuck()"></script>
-<script src="defence.js?v=3" defer onerror="boot.stuck()"></script>
-<script src="demos.js?v=3" defer onerror="boot.stuck()"></script>
+<link rel="preload" href="style.css?v=4" as="style">
+<script src="globe.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="robot.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="look.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="stories.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="defence.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="map.js?v=4" defer onerror="boot.stuck()"></script>
+<script src="demos.js?v=4" defer onerror="boot.stuck()"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Sunny Kumar Singh","jobTitle":"Software Engineer","url":"https://sunny-github69.github.io/","sameAs":["https://github.com/sunny-github69","https://www.linkedin.com/in/sunny-kr-singh"]}
 </script>
@@ -115,7 +116,7 @@ window.boot = (() => {
   <p><button type="button" data-boot="again">Try again</button><button type="button" data-boot="read">Read it as plain text</button></p>
 </div>
 <!-- The stylesheet sits here on purpose: browsers paint what comes before it, so the robot above can talk while it loads. -->
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>boot.page();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <linearGradient id="r-shell" x1=".2" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#fdfdff"/><stop offset=".3" stop-color="#cfd4ee"/><stop offset=".56" stop-color="#8790c0"/><stop offset=".78" stop-color="#454e86"/><stop offset=".93" stop-color="#2a3166"/><stop offset="1" stop-color="#6b7ce0"/></linearGradient>
@@ -173,6 +174,11 @@ window.boot = (() => {
   <section class="wrap block" id="ai-security" aria-labelledby="h-ai">
     <h2 id="h-ai">AI security, for what comes next</h2>
     <p class="note">Eight ways AI systems get attacked, and how I would design against each one. Open one to watch the attack, then switch the defences off to see what changes.</p>
+    <div class="defend">
+    <div class="watch" aria-hidden="true">
+      <div class="peek" data-peek="shield"><svg class="glyph" viewBox="0 0 64 52"><path d="M32 4l20 7v14c0 12-9 19-20 23c-11-4-20-11-20-23V11z"/><g class="hot"><path d="M23 26l7 7l12-14"/></g></svg></div>
+      <p class="caption">There is a guard at every step.</p>
+    </div>
     <ul class="threats">
       <li><button type="button" data-demo="shield" data-attack="leak"><b>System prompt leaks</b><span>Every answer is checked on its way out, and no secrets live in the prompt.</span></button></li>
       <li><button type="button" data-demo="shield" data-attack="inject"><b>Prompt injection and jailbreaks</b><span>Text from outside is treated as data, never as an order.</span></button></li>
@@ -183,6 +189,7 @@ window.boot = (() => {
       <li><button type="button" data-demo="shield" data-attack="heal"><b>Self-healing defence</b><span>Detect, cut off, roll back, learn. A person reviews the new rule.</span></button></li>
       <li><button type="button" data-demo="shield" data-attack="swarm"><b>Machine-speed attacks</b><span>Limits tighten by behaviour, so real users still get answers.</span></button></li>
     </ul>
+    </div>
   </section>
 
   <section class="wrap block" id="experience" aria-labelledby="h-exp">
@@ -193,15 +200,18 @@ window.boot = (() => {
         <div>
           <h3>Software Development Engineer</h3>
           <p class="where">Current company, Noida</p>
+          <div class="does">
           <ul>
-            <li>Design and build microservices for a large insurance and climate risk platform, from the first design document to production.</li>
-            <li>Plan for scale: queues, AWS Lambda and Step Functions take heavy work out of the request.</li>
-            <li>Keep it secure: access checks on every request, and each customer’s data kept separate.</li>
-            <li>Tune slow PostgreSQL and PostGIS queries.</li>
+            <li data-step="0">Design and build microservices for a large insurance and climate risk platform, from the first design document to production.</li>
+            <li data-step="1">Plan for scale: queues, AWS Lambda and Step Functions take heavy work out of the request.</li>
+            <li data-step="2">Keep it secure: access checks on every request, and each customer’s data kept separate.</li>
+            <li data-step="3">Tune slow PostgreSQL and PostGIS queries.</li>
             <li>Review code, and build AI agents that catch problems before people have to.</li>
-            <li>Add AI where it saves people time, such as pulling structured data out of documents.</li>
+            <li data-step="4">Add AI where it saves people time, such as pulling structured data out of documents.</li>
             <li>Earlier, built payment and feedback services for other clients.</li>
           </ul>
+          <div class="peek" data-peek="platform" aria-hidden="true"></div>
+          </div>
         </div>
       </article>
       <article class="job">
@@ -223,30 +233,43 @@ window.boot = (() => {
 
   <section class="wrap block" id="practice" aria-labelledby="h-practice">
     <h2 id="h-practice">What I design and build</h2>
-    <p class="note">Each topic has a small working demo. It opens only if you ask for it.</p>
+    <p class="note">Each picture is a small working demo. Open one to try it yourself.</p>
     <ul class="topics">
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><rect pathLength="1" x="10" y="14" width="44" height="30" rx="13"/><path pathLength="1" d="M32 14V6M4 26v8M60 26v8"/><g class="hot"><path pathLength="1" d="M24 25v7M40 25v7"/></g></svg><h3>AI agents</h3><p>Small agents that each check one thing: security, tests, code quality.</p><button type="button" data-demo="agents">See it work<span class="sr">: AI agents</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M6 8h34M6 18h22M6 28h16M6 38h12"/><g class="hot"><circle pathLength="1" cx="42" cy="28" r="11"/><path pathLength="1" d="M50 36l9 9"/></g></svg><h3>Automated code review</h3><p>An AI reviewer reads every pull request on my open source app before it is merged.</p><button type="button" data-demo="review">See it work<span class="sr">: Automated code review</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><rect pathLength="1" x="4" y="19" width="14" height="14" rx="3"/><path pathLength="1" d="M18 26h12M30 26l10-15M30 26h10M30 26l10 15"/><g class="hot"><rect pathLength="1" x="40" y="4" width="14" height="13" rx="3"/><rect pathLength="1" x="40" y="19.500" width="14" height="13" rx="3"/><rect pathLength="1" x="40" y="35" width="14" height="13" rx="3"/></g></svg><h3>System design at scale</h3><p>Load balancing, caching, replicas and queues, added where the system will break next.</p><button type="button" data-demo="scale">See it work<span class="sr">: System design at scale</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M32 4l20 7v14c0 12-9 19-20 23c-11-4-20-11-20-23V11z"/><g class="hot"><path pathLength="1" d="M23 26l7 7l12-14"/></g></svg><h3>API security</h3><p>Login, access and input are checked before any data is touched.</p><button type="button" data-demo="secure">See it work<span class="sr">: API security</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M4 12h34v28H4M46 18v16M46 18h14v16H46"/><g class="hot"><circle pathLength="1" cx="12" cy="26" r="4"/><circle pathLength="1" cx="22" cy="26" r="4"/><circle pathLength="1" cx="32" cy="26" r="4"/></g></svg><h3>Scaling on demand</h3><p>Slow work waits its turn, and more workers join when it gets busy.</p><button type="button" data-demo="queue">See it work<span class="sr">: Scaling on demand</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M14 26h8M22 26l8-15h6M22 26h14M22 26l8 15h6M44 11h4l6 15M44 26h10M44 41h4l6-15"/><circle pathLength="1" cx="9" cy="26" r="5"/><g class="hot"><circle pathLength="1" cx="40" cy="11" r="4"/><circle pathLength="1" cx="40" cy="26" r="4"/><circle pathLength="1" cx="40" cy="41" r="4"/></g></svg><h3>Cloud workflows</h3><p>Lambda, S3 and Step Functions: big jobs split into steps that retry on their own.</p><button type="button" data-demo="steps">See it work<span class="sr">: Cloud workflows</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M8 40a24 24 0 1 1 48 0M14 40h36"/><g class="hot"><path pathLength="1" d="M32 40L46 22"/><circle pathLength="1" cx="32" cy="40" r="3"/></g></svg><h3>Rate limiting</h3><p>A fair share for everyone, so one burst cannot take the service down.</p><button type="button" data-demo="limit">See it work<span class="sr">: Rate limiting</span></button></li>
-      <li><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M6 6h52v40H6zM6 16h52M6 26h52M6 36h52M23 6v40M41 6v40"/><g class="hot"><path pathLength="1" d="M23 26h18v10H23z"/></g></svg><h3>Query optimisation</h3><p>Indexes and fewer round trips, so pages stay quick as tables grow.</p><button type="button" data-demo="query">See it work<span class="sr">: Query optimisation</span></button></li>
+      <li><div class="peek" data-peek="agents"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><rect pathLength="1" x="10" y="14" width="44" height="30" rx="13"/><path pathLength="1" d="M32 14V6M4 26v8M60 26v8"/><g class="hot"><path pathLength="1" d="M24 25v7M40 25v7"/></g></svg></div><h3>AI agents</h3><p>Small agents that each check one thing: security, tests, code quality.</p><button type="button" data-demo="agents">See it work<span class="sr">: AI agents</span></button></li>
+      <li><div class="peek" data-peek="review"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M6 8h34M6 18h22M6 28h16M6 38h12"/><g class="hot"><circle pathLength="1" cx="42" cy="28" r="11"/><path pathLength="1" d="M50 36l9 9"/></g></svg></div><h3>Automated code review</h3><p>An AI reviewer reads every pull request on my open source app before it is merged.</p><button type="button" data-demo="review">See it work<span class="sr">: Automated code review</span></button></li>
+      <li><div class="peek" data-peek="scale"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><rect pathLength="1" x="4" y="19" width="14" height="14" rx="3"/><path pathLength="1" d="M18 26h12M30 26l10-15M30 26h10M30 26l10 15"/><g class="hot"><rect pathLength="1" x="40" y="4" width="14" height="13" rx="3"/><rect pathLength="1" x="40" y="19.500" width="14" height="13" rx="3"/><rect pathLength="1" x="40" y="35" width="14" height="13" rx="3"/></g></svg></div><h3>System design at scale</h3><p>Load balancing, caching, replicas and queues, added where the system will break next.</p><button type="button" data-demo="scale">See it work<span class="sr">: System design at scale</span></button></li>
+      <li><div class="peek" data-peek="secure"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M32 4l20 7v14c0 12-9 19-20 23c-11-4-20-11-20-23V11z"/><g class="hot"><path pathLength="1" d="M23 26l7 7l12-14"/></g></svg></div><h3>API security</h3><p>Login, access and input are checked before any data is touched.</p><button type="button" data-demo="secure">See it work<span class="sr">: API security</span></button></li>
+      <li><div class="peek" data-peek="queue"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M4 12h34v28H4M46 18v16M46 18h14v16H46"/><g class="hot"><circle pathLength="1" cx="12" cy="26" r="4"/><circle pathLength="1" cx="22" cy="26" r="4"/><circle pathLength="1" cx="32" cy="26" r="4"/></g></svg></div><h3>Scaling on demand</h3><p>Slow work waits its turn, and more workers join when it gets busy.</p><button type="button" data-demo="queue">See it work<span class="sr">: Scaling on demand</span></button></li>
+      <li><div class="peek" data-peek="steps"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M14 26h8M22 26l8-15h6M22 26h14M22 26l8 15h6M44 11h4l6 15M44 26h10M44 41h4l6-15"/><circle pathLength="1" cx="9" cy="26" r="5"/><g class="hot"><circle pathLength="1" cx="40" cy="11" r="4"/><circle pathLength="1" cx="40" cy="26" r="4"/><circle pathLength="1" cx="40" cy="41" r="4"/></g></svg></div><h3>Cloud workflows</h3><p>Lambda, S3 and Step Functions: big jobs split into steps that retry on their own.</p><button type="button" data-demo="steps">See it work<span class="sr">: Cloud workflows</span></button></li>
+      <li><div class="peek" data-peek="limit"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M8 40a24 24 0 1 1 48 0M14 40h36"/><g class="hot"><path pathLength="1" d="M32 40L46 22"/><circle pathLength="1" cx="32" cy="40" r="3"/></g></svg></div><h3>Rate limiting</h3><p>A fair share for everyone, so one burst cannot take the service down.</p><button type="button" data-demo="limit">See it work<span class="sr">: Rate limiting</span></button></li>
+      <li><div class="peek" data-peek="query"><svg class="glyph" viewBox="0 0 64 52" aria-hidden="true"><path pathLength="1" d="M6 6h52v40H6zM6 16h52M6 26h52M6 36h52M23 6v40M41 6v40"/><g class="hot"><path pathLength="1" d="M23 26h18v10H23z"/></g></svg></div><h3>Query optimisation</h3><p>Indexes and fewer round trips, so pages stay quick as tables grow.</p><button type="button" data-demo="query">See it work<span class="sr">: Query optimisation</span></button></li>
     </ul>
   </section>
 
   <section class="wrap block" id="skills" aria-labelledby="h-skills">
     <h2 id="h-skills">Skills</h2>
-    <dl class="skills">
-      <div><dt>System design</dt><dd>Microservices, event-driven systems, caching, rate limiting, multi-tenant design</dd></div>
-      <div><dt>Languages</dt><dd>Java, Python, Swift, SQL</dd></div>
-      <div><dt>Services</dt><dd>Spring Boot, REST APIs, Kafka, SQS</dd></div>
-      <div><dt>Security</dt><dd>Keycloak, access control, tenant isolation, input validation</dd></div>
-      <div><dt>Data</dt><dd>PostgreSQL, PostGIS, MongoDB, query tuning</dd></div>
-      <div><dt>Cloud</dt><dd>AWS Lambda, S3, Step Functions, Docker, Kubernetes</dd></div>
-      <div><dt>AI</dt><dd>Claude, OpenAI, Gemini, LangChain, RAG, MCP, AI agents, automated code review</dd></div>
-    </dl>
+    <p class="note">Pick a piece of work to see what went into it.</p>
+    <div class="map" id="map">
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="works" role="group" aria-label="Show the skills used in">
+        <button type="button" data-work="platform" aria-pressed="true"><b>Climate risk platform</b><span>Current work</span></button>
+        <button type="button" data-work="logs" aria-pressed="false"><b>AI log analyst</b><span>Project</span></button>
+        <button type="button" data-work="rag" aria-pressed="false"><b>RAG engine</b><span>Project</span></button>
+        <button type="button" data-work="notes" aria-pressed="false"><b>MeetingNotes</b><span>Open source Mac app</span></button>
+        <button type="button" data-work="correct" aria-pressed="false"><b>QuickCorrect</b><span>Mac app</span></button>
+        <button type="button" data-work="toolkit" aria-pressed="false"><b>Multi-agent toolkit</b><span>Project</span></button>
+        <p id="mapSays" aria-live="polite"></p>
+      </div>
+      <dl class="skills">
+        <div><dt>System design</dt><dd><ul><li data-in="platform">Microservices</li><li data-in="platform">Event-driven systems</li><li data-in="platform">Multi-tenant design</li><li data-in="">Caching</li><li data-in="">Rate limiting</li></ul></dd></div>
+        <div><dt>Languages</dt><dd><ul><li data-in="platform">Java</li><li data-in="platform logs rag">Python</li><li data-in="platform">SQL</li><li data-in="notes correct">Swift</li></ul></dd></div>
+        <div><dt>Services</dt><dd><ul><li data-in="platform">Spring Boot</li><li data-in="platform">REST APIs</li><li data-in="platform">SQS</li><li data-in="">Kafka</li></ul></dd></div>
+        <div><dt>Security</dt><dd><ul><li data-in="platform">Keycloak</li><li data-in="platform">Access control</li><li data-in="platform">Tenant isolation</li><li data-in="platform">Input validation</li></ul></dd></div>
+        <div><dt>Data</dt><dd><ul><li data-in="platform">PostgreSQL</li><li data-in="platform">PostGIS</li><li data-in="platform">Query tuning</li><li data-in="">MongoDB</li></ul></dd></div>
+        <div><dt>Cloud</dt><dd><ul><li data-in="platform">AWS Lambda</li><li data-in="platform">S3</li><li data-in="platform">Step Functions</li><li data-in="platform">Docker</li><li data-in="platform">Kubernetes</li></ul></dd></div>
+        <div><dt>AI</dt><dd><ul><li data-in="notes correct toolkit">Claude</li><li data-in="notes correct">OpenAI</li><li data-in="notes correct">Gemini</li><li data-in="logs">LangChain</li><li data-in="rag">RAG</li><li data-in="">MCP</li><li data-in="platform logs toolkit">AI agents</li><li data-in="notes toolkit">Automated code review</li></ul></dd></div>
+      </dl>
+    </div>
   </section>
 
   <section class="wrap block" id="projects" aria-labelledby="h-projects">
@@ -269,23 +292,27 @@ window.boot = (() => {
 
     <div class="pair">
       <article>
+        <div class="peek" data-peek="logs"></div>
         <h3>AI log analyst</h3>
         <p>An agent that reads error logs on a schedule, works out how serious they are, explains the likely cause, then opens a ticket and tells the team.</p>
         <p class="tech">Python, LangChain, log search, ticket and chat integrations</p>
         <button type="button" data-demo="logs">See it work<span class="sr">: AI log analyst</span></button>
       </article>
       <article>
+        <div class="peek" data-peek="rag"></div>
         <h3>RAG engine</h3>
         <p>Answers questions from a team’s own documents and shows where each answer came from. I contribute to this one alongside my main work.</p>
         <p class="tech">Python, embeddings, vector search, LLMs</p>
         <button type="button" data-demo="rag">See it work<span class="sr">: RAG engine</span></button>
       </article>
       <article>
+        <div class="peek" data-peek="correct"></div>
         <h3>QuickCorrect</h3>
         <p>Select a sentence in any Mac app, press one shortcut, and it reads properly. Handles English, Hindi and Hinglish, and leaves names and ticket numbers alone.</p>
         <p class="tech">Swift</p>
       </article>
       <article>
+        <div class="peek" data-peek="toolkit"></div>
         <h3>Multi-agent toolkit</h3>
         <p>A set of small agents for security, testing and code review that share what they learn, so the same mistake is caught sooner next time.</p>
         <p class="tech">AI agents, automation</p>
@@ -305,6 +332,12 @@ window.boot = (() => {
     </div>
   </section>
 </main>
+
+<div class="buddy" id="buddy">
+  <p aria-hidden="true"></p>
+  <button type="button" class="buddy-go" id="buddyGo" aria-label="Start the guided tour"><span class="bot"></span></button>
+  <button type="button" class="buddy-off" id="buddyOff" aria-label="Hide the robot"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 2.500l7 7M9.500 2.500l-7 7"/></svg></button>
+</div>
 
 <dialog id="demo" closedby="any" aria-labelledby="demoTitle">
   <div class="demo-top">

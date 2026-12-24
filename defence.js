@@ -111,7 +111,7 @@ const createDefence = ({ ctx, say, look, colors }) => {
   }
 
   return {
-    layout, step, draw, attack,
+    layout, step, draw, attack, keys: Object.keys(ATTACKS), takes: (key) => ATTACKS[key].takes[on ? 0 : 1],
     reset() { on = true; last = ""; clock = nextUsual = 0; clear(); },
     /* Returns the last attack, so it can run again and the difference shows straight away. */
     guard(v) { on = v; if (!last) say(v ? "Defences are on." : "Defences are off. Now pick an attack."); return last; }
