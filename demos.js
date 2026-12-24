@@ -155,6 +155,9 @@
   layouts.scale = layoutPlan;
   const defence = createDefence({ ctx, say, look, colors: { text: TEXT, lit: LIT, alert: ALERT } });
   layouts.shield = () => defence.layout(W, H);
+  /* The demos that tell a story: play.t is the time in it, -1 before the start. */
+  const stories = createStories({ ctx, look, colors: { text: TEXT, lit: LIT, alert: ALERT } }), play = { t: -1, on: false, at: -1 };
+  for (const [key, story] of Object.entries(stories)) layouts[key] = () => story.layout(W, H);
   function layout() {
     W = box.clientWidth; H = box.clientHeight;
     R = Math.max(7, Math.min(12, W / 75)); pipeW = R * 2 + 10; gx = W - pipeW / 2 - 6;
@@ -464,13 +467,7 @@
   /* ---------- the demos ---------- */
   const demos = {
     scale: { title: "System design at scale", text: "Start small, then raise the load. The part that fills up turns red. Add only what the system needs next.", rest: "", draw: drawPlan },
-    review: { title: "Automated code review", text: "A real pull request on MeetingNotes. It was meant to remove microphone echo from transcripts.", note: "A real example, shortened. The full review is public: ", link: ["pull request 4", "https://github.com/sunny-github69/meeting-notes/pull/4"], steps: [
-      ["Open the pull request", "The AI reviewer starts by itself. Nobody has to ask."],
-      ["Three minutes later", "It comes back with two problems, the serious one first."],
-      ["Serious: a lost disagreement", "If one person says “We should deploy staging today” and I answer “We should not”, my answer could be deleted as an echo."],
-      ["Smaller: missing names", "People with names like “Martin Luther King Jr.” were no longer recognised because of the full stop."],
-      ["Fix both", "Echo is removed only when both voices overlap, and a “not” always stays."],
-      ["Merge", "Only after both comments were fixed and answered."]] },
+    review: { title: "Automated code review", text: "A real pull request on MeetingNotes. It was meant to remove microphone echo from transcripts.", note: "A real example, shortened. The full review is public: ", link: ["pull request 4", "https://github.com/sunny-github69/meeting-notes/pull/4"], story: stories.review, run: runStory, draw: drawStory },
     secure: { title: "API security", text: "Each light is a request. It has to pass three checks before it reaches any data. Try to sneak something past.", rest: "Everyone so far has the right pass.", every: 0.7, meet: runDoors, draw: drawDoors },
     query: { title: "Query optimisation", text: "Each cell is a row in the database. A slow query reads all of them, four times, while other requests wait and time out. Send some traffic, then turn on the two fixes.", rest: "", every: 1.3, run: runTable, draw: drawTable },
     steps: { title: "Cloud workflows", text: "A file lands in S3. A Lambda checks it, three parts run at the same time, and the results are merged and stored. If one part fails, only that part runs again.", rest: "Files are flowing through.", every: 1.2, run: runSteps, draw: drawSteps },
@@ -478,19 +475,8 @@
     limit: { title: "Rate limiting", text: "The gate lets a fair number through each second. When too many arrive at once, the rest are told to try again.", rest: "", every: 0.5, run: runLimiter, draw() {} },
     agents: { title: "AI agents", text: "Three small agents watch every change, and each one looks for a single kind of problem. Slip a bad change into the line.", rest: "Nothing suspicious so far.", every: 0.8, meet: runBooths, draw: drawBooths },
     shield: { title: "AI security", text: "One AI system with a guard at every step. Pick an attack, then switch the defences off and watch it again. A scripted example.", rest: "Pick an attack.", run: defence.step, draw: defence.draw },
-    logs: { title: "AI log analyst", text: "What happens when a service starts failing at night.", steps: [
-      ["Collect", "Reads the last few hours of error logs from every running service."],
-      ["Sort", "One service jumps to 9 errors a minute. That is marked critical."],
-      ["Look at the code", "Finds the file and method named in the error."],
-      ["Explain", "“The export times out because it reads the whole table. It started after the last release.”"],
-      ["Open a ticket", "No ticket exists for this yet, so it creates one with the evidence attached."],
-      ["Tell the team", "Posts a short report in the team’s channel, before anyone has to ask."]] },
-    rag: { title: "RAG engine", text: "How a question gets an answer from your own documents instead of a guess.", steps: [
-      ["Ask", "“How many days do we have to report a claim?”"],
-      ["Search by meaning", "Compares the question with every passage in the document library."],
-      ["Keep the best few", "Three passages out of 2,400 are close enough to use."],
-      ["Write the answer", "“You have 30 days from the date of the incident.”"],
-      ["Show the source", "Policy guide, page 12. If nothing matches, it says so instead of making something up."]] }
+    logs: { title: "AI log analyst", text: "What happens when a service starts failing at night.", story: stories.logs, run: runStory, draw: drawStory },
+    rag: { title: "RAG engine", text: "How a question gets an answer from your own documents instead of a guess.", story: stories.rag, run: runStory, draw: drawStory }
   };
 
   /* ---------- buttons that start something ----------
@@ -525,19 +511,32 @@
   };
   function startAttack(key) { const seconds = defence.attack(key); clearJobs(); track(document.querySelector(`.chips [data-attack="${key}"]`), timed(seconds)); }
 
-  /* step-by-step demos */
-  let at = -1, timer = 0;
-  function showScript() { [...$("script").children].forEach((li, i) => { li.className = at < 0 ? "" : i < at ? "done" : i === at ? "now" : "next"; }); }
-  function advance() {
-    at++; showScript();
-    if (tour.at >= 0) $("script").children[at]?.scrollIntoView({ block: "nearest" });
-    const over = at >= $("script").children.length;
-    $("play").disabled = !over; $("play").textContent = over ? "Run it again" : "Running";
-    $("play").classList.toggle("running", !over); $("play").style.setProperty("--done", over ? 0 : (at + 1) / $("script").children.length);
-    if (!over) timer = setTimeout(function next() { if (paused) timer = setTimeout(next, 200); else advance(); }, 1500);
+  /* ---------- the demos that tell a story ---------- */
+  function drawStory() { demos[name].story.draw(play.t, clock); }
+  function showStep() {
+    const story = demos[name].story, at = story.stepAt(play.t); if (at === play.at) return;
+    play.at = at; if (at >= 0) say(story.steps[at].say);
+    [...$("script").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.firstElementChild.setAttribute("aria-current", "step"); else li.firstElementChild.removeAttribute("aria-current"); });
   }
-  function resetScript() { clearTimeout(timer); at = -1; finish($("play")); $("play").disabled = false; $("play").textContent = "Run it"; }
-  $("play").addEventListener("click", () => { resetScript(); $("play").style.setProperty("--done", 0); $("play").classList.add("running"); void $("play").offsetWidth; advance(); });
+  function runStory(dt) {
+    if (!play.on) return;
+    const { total } = demos[name].story; play.t = Math.min(total, play.t + dt); play.on = play.t < total; showStep();
+  }
+  function playFrom(k) {
+    const { story } = demos[name]; play.t = story.starts[k]; play.on = true; play.at = -1; showStep();
+    $("play").textContent = "Run it again"; track($("play"), () => play.t / story.total);
+  }
+  function openStory(d) {
+    Object.assign(play, { t: -1, on: false, at: -1 }); $("play").textContent = "Run it"; $("script").replaceChildren();
+    $("status").classList.toggle("told", !!d.story); if (d.story) box.after($("status")); else dialog.append($("status"));
+    if (!d.story) return;
+    $("script").append(...d.story.steps.map((step, k) => {
+      const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "quiet"; b.textContent = step.name;
+      on(b, "click", () => playFrom(k)); li.append(b); return li;
+    }));
+    const link = document.createElement("a"); if (d.link) { link.textContent = d.link[0]; link.href = d.link[1]; }
+    $("scriptNote").replaceChildren(d.note ?? "A scripted example with made-up data.", ...(d.link ? [link] : []));
+  }
 
   /* ---------- open and close ---------- */
   function reset() {
@@ -552,26 +551,16 @@
   }
   function open(key, touring = false) {
     dialog.dataset.show = key; clearJobs();
-    const d = demos[key]; name = key; resetScript();
+    const d = demos[key]; name = key; openStory(d);
     $("demoTitle").textContent = d.title; $("demoText").textContent = d.text; $("status").textContent = d.rest ?? "";
     document.querySelectorAll(".controls").forEach((c) => c.classList.toggle("on", c.dataset.for.split(" ").includes(key)));
-    box.hidden = $("status").hidden = !!d.steps; $("pause").hidden = !!d.steps && !touring; $("script").hidden = !d.steps;
     cancelAnimationFrame(raf); if (!dialog.open) dialog.showModal(); dialog.scrollTop = 0;
-    if (d.steps) {
-      $("script").replaceChildren(...d.steps.map(([head, body]) => {
-        const li = document.createElement("li"), b = document.createElement("b"), span = document.createElement("span");
-        b.textContent = head; span.textContent = body; li.append(b, span); return li;
-      }));
-      const link = document.createElement("a");
-      if (d.link) { link.textContent = d.link[0]; link.href = d.link[1]; }
-      $("scriptNote").replaceChildren(d.note ?? "A scripted example with made-up data.", ...(d.link ? [link] : []));
-      resetScript(); setPaused(false); return;
-    }
     layout(); reset(); setPaused(calm.matches);
     for (let i = 0; i < 5 / STEP; i++) step(STEP);
+    if (d.story && !touring && !paused) playFrom(0);
     last = performance.now(); raf = requestAnimationFrame(frame);
   }
-  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); resetScript(); clearJobs(); balls = []; mouse.on = false; });
+  dialog.addEventListener("close", () => { if (dialog.open) return; endTour(); cancelAnimationFrame(raf); play.on = false; clearJobs(); balls = []; mouse.on = false; });
   $("close").addEventListener("click", () => dialog.close());
   if (!("closedBy" in HTMLDialogElement.prototype)) dialog.addEventListener("click", (e) => {
     if (e.target !== dialog) return;
@@ -583,7 +572,7 @@
     if (b.dataset.attack) startAttack(b.dataset.attack);
   }));
   new ResizeObserver(() => {
-    if (!dialog.open || box.hidden || (box.clientWidth === W && box.clientHeight === H)) return;
+    if (!dialog.open || (box.clientWidth === W && box.clientHeight === H)) return;
     balls = []; layout();
   }).observe(box);
 
@@ -597,6 +586,7 @@
   on($("rate"), "input", (e) => { limiter.rate = +e.target.value; $("rateOut").textContent = e.target.value; });
   on($("load"), "input", (e) => { plan.load = +e.target.value; showLoad(); });
   document.querySelectorAll("[data-part]").forEach((c) => on(c, "change", () => { plan.parts[c.dataset.part] = c.checked; }));
+  on($("play"), "click", () => playFrom(0));
   on($("burst"), "click", (e) => track(e.currentTarget, crowd(pour(30, 1.6))));
   on($("flood"), "click", (e) => track(e.currentTarget, crowd(pour(40, 5))));
   on($("more"), "click", (e) => { setWorkers(pool.count + 1); track(e.currentTarget, timed(0.5)); });
@@ -634,15 +624,19 @@
       { at: 0, say: "These are my colleagues. Each one looks for one kind of problem.", mood: "happy" },
       { at: 4, say: "Here is a change with a missing test. Watch the middle one.", press: [['[data-bad="1"]']] },
       { at: 10, after: /stopped it/ }] },
-    { demo: "review", takes: 14, beats: [
+    { demo: "review", takes: 21, beats: [
       { at: 0, say: "Every change gets reviewed. This is a real one from Sunny’s own app.", press: [["#play"]] },
-      { at: 14 }] },
-    { demo: "logs", takes: 13, beats: [
+      { at: 8, say: "Look, my colleague found a bug that would have changed what people said." },
+      { at: 16, say: "Fixed first, merged after.", mood: "happy" },
+      { at: 21 }] },
+    { demo: "logs", takes: 20, beats: [
       { at: 0, say: "When something fails at night, this agent finds out why.", press: [["#play"]] },
-      { at: 13 }] },
-    { demo: "rag", takes: 10, beats: [
-      { at: 0, say: "And this engine answers from your own documents, with the source.", press: [["#play"]] },
-      { at: 10 }] },
+      { at: 13, say: "The team wakes up to an answer, not to an alarm.", mood: "happy" },
+      { at: 20 }] },
+    { demo: "rag", takes: 17, beats: [
+      { at: 0, say: "And this engine answers from your own documents.", press: [["#play"]] },
+      { at: 12, say: "It shows the page too, so nobody has to trust it blindly.", mood: "happy" },
+      { at: 17 }] },
     { demo: "scale", takes: 31, beats: [
       { at: 0, say: "Sunny starts with the load a system has today. This one is small, so one server is enough." },
       { at: 5, say: "Now ten times more traffic. The server fills up.", press: [["#load", 1]], mood: "worried" },
@@ -791,7 +785,7 @@
   new IntersectionObserver(([entry]) => { greeterSeen = entry.isIntersecting; if (greeterSeen) wake(); else { clearTimeout(dozing); greeter.stop(); globe.stop(); } }).observe($("tour"));
 
   /* The welcome: the robot flies in, waves, introduces itself and points at the invitation. It plays once. */
-  const bubble = $("bubble"), minutes = `${Math.floor(WHOLE / 60)}${WHOLE % 60 >= 20 ? "½" : ""}`;
+  const bubble = $("bubble"), halves = Math.round(WHOLE / 30), minutes = `${Math.floor(halves / 2)}${halves % 2 ? "½" : ""}`;
   function speak(head, text) {
     bubble.querySelector("b").textContent = head; bubble.lastElementChild.textContent = text;
     if (calm.matches) return;

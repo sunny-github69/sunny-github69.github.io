@@ -14,6 +14,7 @@ Live at https://sunny-github69.github.io/
 | `robot.js` | The guide robot: how it looks, moves and flies |
 | `globe.js` | The globe behind the robot |
 | `defence.js` | The AI security demo: eight attacks and the guards that stop them |
+| `stories.js` | Three demos told step by step: the AI log analyst, the RAG engine and the code review |
 | `look.js` | How the demos are drawn: the room, the 3D machines, the cables and the light |
 | `demos.js` | The demos, the tour and the page effects, no libraries |
 | `img/` | MeetingNotes screenshots and the link preview image |
@@ -28,8 +29,11 @@ Then open http://localhost:4173. There is no build step.
 
 ## Add or change a demo
 
-Demos live in the `demos` object in `demos.js`. A step-by-step demo only needs a title, a text and a list of steps.
-Open it from the page with `<button data-demo="key">`.
+Demos live in the `demos` object in `demos.js`. Open one from the page with `<button data-demo="key">`.
+
+The demos told step by step live in `stories.js`. Each has a list of steps with a `name` for the button, a `say` line that
+appears under the scene, and `takes`, its length in seconds. The scene is drawn only from the time in the story, so a
+visitor can press any step to jump to it. After changing `takes`, update the same stop in `TOUR` too.
 
 The eight attacks live in `ATTACKS` in `defence.js`: the text of the attack, the path it takes, the guard that stops it,
 and what happens with the defences off. Add `data-attack="key"` to a button to start one.
@@ -47,7 +51,7 @@ loading, the robot also says when the visitor goes offline or comes back.
 
 The stylesheet link sits in the body, after that small robot, because browsers paint what comes before it.
 
-The links to `style.css` and the scripts end in `?v=2`. Raise the number when you change any of these files, so nobody
+The links to `style.css` and the scripts end in `?v=3`. Raise the number when you change any of these files, so nobody
 gets a new page with old files from the cache.
 
 ## The guided tour

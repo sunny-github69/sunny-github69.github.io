@@ -90,12 +90,13 @@ window.boot = (() => {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap"></noscript>
-<link rel="preload" href="style.css?v=2" as="style">
-<script src="globe.js?v=2" defer onerror="boot.stuck()"></script>
-<script src="robot.js?v=2" defer onerror="boot.stuck()"></script>
-<script src="look.js?v=2" defer onerror="boot.stuck()"></script>
-<script src="defence.js?v=2" defer onerror="boot.stuck()"></script>
-<script src="demos.js?v=2" defer onerror="boot.stuck()"></script>
+<link rel="preload" href="style.css?v=3" as="style">
+<script src="globe.js?v=3" defer onerror="boot.stuck()"></script>
+<script src="robot.js?v=3" defer onerror="boot.stuck()"></script>
+<script src="look.js?v=3" defer onerror="boot.stuck()"></script>
+<script src="stories.js?v=3" defer onerror="boot.stuck()"></script>
+<script src="defence.js?v=3" defer onerror="boot.stuck()"></script>
+<script src="demos.js?v=3" defer onerror="boot.stuck()"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Sunny Kumar Singh","jobTitle":"Software Engineer","url":"https://sunny-github69.github.io/","sameAs":["https://github.com/sunny-github69","https://www.linkedin.com/in/sunny-kr-singh"]}
 </script>
@@ -114,7 +115,7 @@ window.boot = (() => {
   <p><button type="button" data-boot="again">Try again</button><button type="button" data-boot="read">Read it as plain text</button></p>
 </div>
 <!-- The stylesheet sits here on purpose: browsers paint what comes before it, so the robot above can talk while it loads. -->
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script>boot.page();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <linearGradient id="r-shell" x1=".2" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#fdfdff"/><stop offset=".3" stop-color="#cfd4ee"/><stop offset=".56" stop-color="#8790c0"/><stop offset=".78" stop-color="#454e86"/><stop offset=".93" stop-color="#2a3166"/><stop offset="1" stop-color="#6b7ce0"/></linearGradient>
@@ -295,7 +296,7 @@ window.boot = (() => {
   <section class="contact" id="contact" aria-labelledby="h-contact">
     <div class="wrap">
       <h2 id="h-contact">Let’s talk</h2>
-      <p class="lead">Hiring for a software engineering role, or want to talk about a system you are building? LinkedIn is the quickest way to reach me.</p>
+      <p class="lead">Want to talk about a system you are building? LinkedIn is the quickest way to reach me.</p>
       <p class="go">
         <a class="btn" href="https://www.linkedin.com/in/sunny-kr-singh">Message me on LinkedIn</a>
         <a class="btn line" href="https://github.com/sunny-github69">GitHub</a>
@@ -328,7 +329,6 @@ window.boot = (() => {
   </div>
   <p id="demoText"></p>
   <div class="stage" id="stage"><canvas id="machine" aria-hidden="true"></canvas></div>
-  <ol class="script" id="script" hidden></ol>
 
   <div class="controls" data-for="secure">
     <button type="button" data-threat="0">No login</button>
@@ -386,6 +386,7 @@ window.boot = (() => {
     </div>
   </div>
   <div class="controls" data-for="logs rag review">
+    <ol class="script" id="script" aria-label="Steps"></ol>
     <button type="button" id="play">Run it</button>
     <p class="tech" id="scriptNote"></p>
   </div>

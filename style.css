@@ -131,7 +131,6 @@ button.waiting { outline: 2px solid var(--cyan); outline-offset: 4px; }
 .controls button.running, .controls button.running:hover { position: relative; isolation: isolate; overflow: hidden; background: #10173f; border-color: var(--cyan); color: #fff; opacity: 1; box-shadow: 0 0 22px rgb(63 233 255 / .3); }
 .controls button.running::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #5b45d6, #0e7490); clip-path: inset(0 calc(100% - 100% * var(--done, 0)) 0 0); }
 .controls button.running::after { content: ""; position: absolute; inset: 0 auto 0 calc(100% * var(--done, 0) - 3px); z-index: -1; width: 3px; background: var(--cyan); }
-@media (prefers-reduced-motion: no-preference) { #play.running::before { transition: clip-path 1.5s linear; } #play.running::after { transition: left 1.5s linear; } }
 
 /* what the guide just pressed */
 .pressed { outline: 3px solid var(--cyan); outline-offset: 4px; }
@@ -218,20 +217,15 @@ input[type="range"] { width: 10rem; height: 1.6rem; }
 .stepper { display: flex; align-items: center; gap: .7rem; }
 .stepper button { width: 2.6rem; height: 2.6rem; padding: 0; font-size: 1.3rem; }
 .status { min-height: 1.6em; margin-top: .8rem; color: var(--cyan); }
-/* step-by-step demos: panels on a powered line that lights up as far as the work has come */
-.script { display: grid; gap: .7rem; margin-block: 1.2rem .4rem; }
-.script li { scroll-margin-block: 20rem 1.5rem; position: relative; display: grid; gap: .1rem; margin-left: 2.2rem; padding: .7rem 1rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(180deg, #171d4a, #0c1030); transition: opacity .3s, border-color .3s, box-shadow .3s; }
-.script li::before { content: ""; position: absolute; left: -1.95rem; top: 1rem; width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid var(--edge); background: var(--raised); box-shadow: 0 0 0 4px var(--raised); z-index: 1; }
-.script li:not(:last-child)::after { content: ""; position: absolute; left: -1.57rem; top: 1.5rem; bottom: -2rem; width: 3px; background: linear-gradient(var(--cyan), var(--cyan)) no-repeat 0 0 / 100% 0 var(--line); transition: background-size 1.4s linear; }
-.script b { font-weight: 650; }
-.script span { color: #cfd5f6; }
-.script li.now { border-color: var(--lime); box-shadow: 0 0 26px rgb(198 255 74 / .16); }
-.script li.now::before { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 0 4px var(--raised), 0 0 18px var(--lime); }
-.script li.done { border-color: rgb(63 233 255 / .45); }
-.script li.done::before { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 0 4px var(--raised), 0 0 14px var(--cyan); }
-.script li.now::after, .script li.done::after { background-size: 100% 100% !important; }
-.script li.next { opacity: .5; }
-@media (prefers-reduced-motion: reduce) { .script li, .script li::after { transition: none; } }
+.status.told { min-height: 3.2em; }
+@media (min-width: 1100px) { .status.told { min-height: 1.6em; } }
+@media (max-width: 480px) { .status.told { min-height: 4.8em; } }
+/* the steps of a story: press one to jump to it */
+.script { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; }
+.script li { position: relative; }
+.controls .script button { padding: .5rem .8rem; font-size: .95rem; transition: border-color .3s, color .3s, background-color .3s; }
+.script .done button { border-color: rgb(63 233 255 / .55); color: var(--cyan); }
+.script .now button { border-color: var(--lime); color: var(--lime); background: rgb(198 255 74 / .1); }
 [hidden] { display: none !important; }
 
 /* movement on arrival and while scrolling */
@@ -260,6 +254,7 @@ input[type="range"] { width: 10rem; height: 1.6rem; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 .touring[data-show="shield"] .stage { height: clamp(280px, 100dvh - 465px, 430px); }
+.touring:is([data-show="logs"], [data-show="rag"], [data-show="review"]) .stage { height: clamp(290px, 100dvh - 440px, 430px); }
 
 @media (max-width: 1140px) {
   .guide-spot { position: relative; right: auto; top: auto; width: min(24rem, 100%); margin: 1.5rem auto 0; }
@@ -279,6 +274,9 @@ input[type="range"] { width: 10rem; height: 1.6rem; }
   #motion { order: 1; }
   .top .wide { display: none; }
   .touring[data-show="shield"] .stage { height: 27dvh; }
+  .touring:is([data-show="logs"], [data-show="rag"], [data-show="review"]) .stage { height: max(270px, 38dvh); }
+  .touring #play { order: -1; }
+  .touring .status.told { font-size: .95rem; }
   .touring[data-show="query"] .stage { height: 30dvh; }
   .hero { padding-top: 1.75rem; }
   .hero .go { display: flex; gap: .6rem; }
@@ -289,7 +287,7 @@ input[type="range"] { width: 10rem; height: 1.6rem; }
   .guide-start .bot { width: 8.5rem; }
   #bubble::before { left: -.45rem; top: 50%; margin: -.4rem 0 0; border-width: 0 0 1px 1px; }
   .controls .chips { gap: .4rem; }
-  .controls .chips button { padding: .45rem .6rem; font-size: .875rem; }
+  .controls .chips button, .controls .script button { padding: .45rem .6rem; font-size: .875rem; }
   .top nav { order: 2; }
   .rows::before, .job > div::before { display: none; }
 }
